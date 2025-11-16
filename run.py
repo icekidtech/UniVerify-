@@ -5,8 +5,12 @@ from scripts.populate_series import populate_series
 
 def init_database():
     """Initialize database and populate initial data"""
+    # Get database URL
+    db_url = settings.get_database_url()
+    print(f"\n🔌 Using database: {db_url.split('@')[0] if '@' in db_url else db_url}")
+    
     # Create all tables
-    engine = create_engine(settings.database_url, echo=False)
+    engine = create_engine(db_url, echo=False)
     SQLModel.metadata.create_all(engine) # type: ignore
     
     # Populate series data
