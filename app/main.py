@@ -1333,6 +1333,7 @@ async def create_admin_from_student(
     student_id: int = Form(...),
     role: str = Form(...),
     department: Optional[str] = Form(None),
+    series_id: Optional[int] = Form(None),
     password: str = Form(...),
     confirm_password: str = Form(...),
     passcode: str = Form(...),
@@ -1346,6 +1347,7 @@ async def create_admin_from_student(
     if password != confirm_password:
         return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
             "request": request,
+            "admin": current_admin,  # ← ADD THIS
             "error": "Passwords do not match"
         })
     
@@ -1353,6 +1355,7 @@ async def create_admin_from_student(
     if len(password) < 8:
         return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
             "request": request,
+            "admin": current_admin,  # ← ADD THIS
             "error": "Password must be at least 8 characters long"
         })
     
@@ -1362,6 +1365,7 @@ async def create_admin_from_student(
         if not student:
             return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
                 "request": request,
+                "admin": current_admin,  # ← ADD THIS
                 "error": "Student not found"
             })
         
@@ -1373,6 +1377,7 @@ async def create_admin_from_student(
         if existing_admin:
             return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
                 "request": request,
+                "admin": current_admin,  # ← ADD THIS
                 "error": f"Email {student.email} is already in use as an admin account"
             })
         
@@ -1384,25 +1389,29 @@ async def create_admin_from_student(
             password_hash=hash_password(password),
             passcode=passcode, # type: ignore
             role=role,
-            department=department if role == "admin" else student.department,
+            department=department if role == "admin" else None,
+            series_id=series_id if role == "super_admin" else None,
             is_active=True
         )
         
         session.add(new_admin)
+        session.flush()  # ✅ Generate ID without committing
         
-        # Log audit
+        # Now new_admin.id is populated
         audit = AuditLog(
             admin_id=current_admin.id,  # type: ignore
             action="create_admin",
             target_type="admin",
             target_id=new_admin.id,  # type: ignore
-            details=f"Created admin from student: {student.name} ({student.reg_number}) - Role: {role}"
+            details=f"Created admin from student: {student.name} ({student.reg_number}) - Role: {role}",
+            created_at=datetime.utcnow() # type: ignore
         )
         session.add(audit)
-        session.commit()
+        session.commit()  # ✅ Commit everything together
         
         return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
             "request": request,
+            "admin": current_admin,  # ← ADD THIS LINE
             "message": f"Admin account created successfully for {student.name}!",
             "message_type": "success"
         })

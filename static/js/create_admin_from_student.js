@@ -47,6 +47,7 @@ async function loadApprovedStudents() {
         const seriesData = await seriesRes.json();
         console.log('Series data:', seriesData);
         populateSeriesFilter(seriesData.series || []);
+        populateSeriesDropdown(seriesData.series || []); // Add this line
 
         // Load departments list
         const deptRes = await fetch('/api/departments-list');
@@ -387,23 +388,20 @@ function backToStudentSelection() {
 
 // Update department field visibility based on role
 function updateDepartmentField() {
-    const role = document.querySelector('input[name="role"]:checked');
-    if (!role) return;
+    const role = document.querySelector('input[name="role"]:checked').value;
+    const departmentGroup = document.getElementById('department-group');
+    const seriesGroup = document.getElementById('series-group');
     
-    const deptGroup = document.getElementById('department-group');
-    const deptInput = document.getElementById('admin-department');
-
-    if (role.value === 'admin') {
-        deptGroup.style.display = 'block';
-        deptInput.required = true;
-        document.getElementById('summary-role').textContent = 'Regular Admin';
-        document.getElementById('summary-dept').style.display = 'block';
-    } else {
-        deptGroup.style.display = 'none';
-        deptInput.required = false;
-        deptInput.value = '';
-        document.getElementById('summary-role').textContent = 'Super Admin';
-        document.getElementById('summary-dept').style.display = 'none';
+    if (role === 'admin') {
+        departmentGroup.style.display = 'block';
+        seriesGroup.style.display = 'none';
+        document.getElementById('admin-department').required = true;
+        document.getElementById('admin-series').required = false;
+    } else if (role === 'super_admin') {
+        departmentGroup.style.display = 'none';
+        seriesGroup.style.display = 'block';
+        document.getElementById('admin-department').required = false;
+        document.getElementById('admin-series').required = true;
     }
 }
 
@@ -459,6 +457,31 @@ function validatePasswordMatch() {
     } else {
         error.style.display = 'none';
     }
+}
+
+// Populate series dropdown in admin form
+function populateSeriesDropdown(series) {
+    const select = document.getElementById('admin-series');
+    if (!select) {
+        console.error('admin-series element not found');
+        return;
+    }
+    
+    while (select.options.length > 1) {
+        select.remove(1);
+    }
+    
+    if (!Array.isArray(series)) {
+        console.error('Series is not an array:', series);
+        return;
+    }
+    
+    series.forEach(s => {
+        const option = document.createElement('option');
+        option.value = s.id;
+        option.textContent = `${s.series_code} - ${s.name}`;
+        select.appendChild(option);
+    });
 }
 
 // Initialize when DOM is ready
