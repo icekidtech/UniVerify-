@@ -20,7 +20,72 @@
     <div class="alert alert-{{ message_type }}">{{ message }}</div>
   {% endif %}
 
-  <div class="create-admin-container">
+  <!-- Success Message with Passcode Display -->
+  <div id="success-container" style="display: none;">
+    <div class="create-admin-container">
+      <div class="success-section">
+        <h2>✓ Admin Account Created Successfully!</h2>
+        
+        <div class="success-info-box">
+          <h3>Account Details</h3>
+          <div class="success-detail">
+            <span class="label">Admin Name:</span>
+            <span id="success-name" class="value"></span>
+          </div>
+          <div class="success-detail">
+            <span class="label">Email:</span>
+            <span id="success-email" class="value"></span>
+          </div>
+          <div class="success-detail">
+            <span class="label">Role:</span>
+            <span id="success-role" class="value"></span>
+          </div>
+          <div class="success-detail">
+            <span class="label">Department:</span>
+            <span id="success-department" class="value"></span>
+          </div>
+        </div>
+
+        <!-- Passcode Display for Sharing -->
+        <div class="passcode-share-box">
+          <h3>📋 Share These Credentials with the Admin</h3>
+          <p class="share-instruction">The admin will need this passcode and password to log in for the first time.</p>
+          
+          <div class="credential-item">
+            <span class="credential-label">Email:</span>
+            <div class="credential-display">
+              <code id="share-email"></code>
+              <button type="button" class="copy-credential-btn" onclick="copyCredential('share-email')">Copy Email</button>
+            </div>
+          </div>
+
+          <div class="credential-item">
+            <span class="credential-label">Passcode:</span>
+            <div class="credential-display">
+              <code id="share-passcode" class="passcode-large"></code>
+              <button type="button" class="copy-credential-btn copy-passcode" onclick="copyCredential('share-passcode')">📋 Copy Passcode</button>
+            </div>
+          </div>
+
+          <div class="credential-item">
+            <span class="credential-label">Initial Password:</span>
+            <div class="credential-display">
+              <code id="share-password"></code>
+              <button type="button" class="copy-credential-btn" onclick="copyCredential('share-password')">Copy Password</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="success-actions">
+          <a href="/admin/manage-admins" class="btn-primary">Back to Admin Management</a>
+          <button type="button" class="btn-secondary" onclick="createAnother()">Create Another Admin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Container (Hidden after success) -->
+  <div id="form-container" class="create-admin-container">
     
     <!-- Step 1: Select Student -->
     <div class="form-section" id="step-1">
@@ -163,42 +228,9 @@
           <input type="hidden" id="passcode-input" name="passcode" />
         </div>
 
-        <!-- Password Section -->
-        <div class="form-group">
-          <label for="admin-password">Set Login Password *</label>
-          <div class="password-input-group">
-            <input 
-              type="password" 
-              id="admin-password" 
-              name="password" 
-              placeholder="Enter strong password" 
-              required 
-              oninput="updatePasswordStrength()"
-            />
-            <button type="button" class="toggle-password" onclick="togglePasswordVisibility()">👁️</button>
-          </div>
-          <div class="password-strength">
-            <div class="strength-bar">
-              <div class="strength-fill" id="strength-fill"></div>
-            </div>
-            <div class="strength-text" id="strength-text">Weak</div>
-          </div>
-          <small>Minimum 8 characters with uppercase, lowercase, numbers, and symbols</small>
-        </div>
-
-        <!-- Confirm Password -->
-        <div class="form-group">
-          <label for="confirm-password">Confirm Password *</label>
-          <input 
-            type="password" 
-            id="confirm-password" 
-            name="confirm_password" 
-            placeholder="Re-enter password" 
-            required 
-            oninput="validatePasswordMatch()"
-          />
-          <small id="password-match-error" style="color: #dc3545; display: none;">Passwords do not match</small>
-        </div>
+        <!-- Password Section - HIDDEN -->
+        <input type="hidden" id="admin-password" name="password" />
+        <input type="hidden" id="confirm-password" name="confirm_password" />
 
         <!-- Summary -->
         <div class="summary-section">
