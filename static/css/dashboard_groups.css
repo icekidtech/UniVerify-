@@ -1,0 +1,278 @@
+/* Dashboard Links Section */
+.dashboard-links-section {
+    margin-top: 30px;
+    background-color: white;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.dashboard-links-section h3 {
+    color: #003366;
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 25px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dashboard-links-section h3::before {
+    content: "💬";
+    font-size: 24px;
+}
+
+/* Groups Grid Layout */
+.groups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 24px;
+    margin-bottom: 20px;
+}
+
+/* Group Card */
+.group-card {
+    background: linear-gradient(135deg, #f5f7fa 0%, #ffffff 100%);
+    border: 2px solid #e8eef7;
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.group-card:hover {
+    border-color: #003366;
+    box-shadow: 0 8px 16px rgba(0, 51, 102, 0.15);
+    transform: translateY(-4px);
+}
+
+/* Group Card Header */
+.group-card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.group-icon {
+    font-size: 40px;
+    line-height: 1;
+    min-width: 50px;
+    text-align: center;
+}
+
+.group-name {
+    margin: 0;
+    color: #003366;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.4;
+    flex: 1;
+}
+
+/* Group Card Body */
+.group-card-body {
+    flex: 1;
+    margin-bottom: 15px;
+}
+
+.group-description {
+    margin: 0;
+    color: #555;
+    font-size: 14px;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.group-description.text-muted {
+    color: #999;
+    font-style: italic;
+}
+
+/* Group Card Footer */
+.group-card-footer {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-join {
+    flex: 1;
+    display: inline-block;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, #003366 0%, #0056b3 100%);
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 14px;
+    text-align: center;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-join:hover {
+    background: linear-gradient(135deg, #002244 0%, #003d82 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 51, 102, 0.3);
+}
+
+.btn-join:active {
+    transform: translateY(0);
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 60px 30px;
+    background-color: #f9f9f9;
+    border-radius: 8px;
+    border: 2px dashed #e0e0e0;
+}
+
+.empty-icon {
+    font-size: 60px;
+    margin-bottom: 15px;
+}
+
+.empty-state h4 {
+    color: #003366;
+    font-size: 18px;
+    margin: 10px 0;
+    font-weight: 600;
+}
+
+.empty-state p {
+    color: #666;
+    font-size: 14px;
+    margin: 8px 0;
+}
+
+.empty-state .text-muted {
+    color: #999;
+    font-size: 13px;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .groups-grid {
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 20px;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-links-section {
+        padding: 20px;
+    }
+
+    .dashboard-links-section h3 {
+        font-size: 18px;
+        margin-bottom: 20px;
+    }
+
+    .groups-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 16px;
+    }
+
+    .group-card {
+        padding: 16px;
+    }
+
+    .group-icon {
+        font-size: 32px;
+        min-width: 40px;
+    }
+
+    .group-name {
+        font-size: 14px;
+    }
+
+    .group-description {
+        font-size: 13px;
+    }
+
+    .btn-join {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 480px) {
+    .dashboard-links-section {
+        padding: 15px;
+    }
+
+    .groups-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .group-card {
+        padding: 12px;
+    }
+
+    .group-card-header {
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .group-icon {
+        font-size: 28px;
+        min-width: 35px;
+    }
+
+    .group-name {
+        font-size: 13px;
+    }
+
+    .btn-join {
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .empty-state {
+        padding: 40px 20px;
+    }
+
+    .empty-icon {
+        font-size: 48px;
+        margin-bottom: 12px;
+    }
+
+    .empty-state h4 {
+        font-size: 16px;
+    }
+
+    .empty-state p {
+        font-size: 13px;
+    }
+}
+
+/* Dark mode / Hover animations */
+.group-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.group-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s ease;
+}
+
+.group-card:hover::before {
+    left: 100%;
+}
