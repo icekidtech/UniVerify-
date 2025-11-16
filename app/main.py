@@ -936,7 +936,7 @@ async def manage_groups(request: Request, current_admin: Admin = Depends(get_cur
         "request": request,
         "groups": groups,
         "series": series_list,
-        "current_admin": current_admin
+        "admin": current_admin
     })
 
 @app.post("/admin/add-group")
