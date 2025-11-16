@@ -219,6 +219,10 @@ body {
     gap: 20px;
 }
 
+.overview, table{
+    width: 100%;
+}
+
 .overview-item {
     background: white;
     padding: 20px;
@@ -516,6 +520,8 @@ footer {
     .system-section {
         padding: 0 15px;
         margin-bottom: 15px;
+        width: 100%;
+        border: 1px solid red;
     }
 
     .system-section h3 {
