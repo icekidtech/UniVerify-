@@ -50,7 +50,7 @@
           </td>
           <td>{{ admin.created_at.strftime('%b %d, %Y') }}</td>
           <td class="action-buttons">
-            <a href="/admin/edit-admin/{{ admin.id }}" class="btn-edit">Edit</a>
+            <a href="/admin/view-admin/{{ admin.id }}" class="btn-edit">View Details</a>
             {% if admin.id != current_admin.id %}
               <button class="btn-toggle-status" data-admin-id="{{ admin.id }}" data-status="{{ admin.is_active }}">
                 {% if admin.is_active %}Deactivate{% else %}Activate{% endif %}
