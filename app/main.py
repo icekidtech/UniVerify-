@@ -327,14 +327,27 @@ async def redirect_link(request: Request, token: str):
                     "error_code": "TOKEN_USED"
                 })
             
+            # ===== FIX: Handle datetime comparison =====
+            now_utc = datetime.now(timezone.utc)
+            expires_at = token_obj.expires_at
+            
+            # Make both datetimes timezone-aware for comparison
+            if expires_at.tzinfo is None:
+                # Naive datetime - assume UTC
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
+            if now_utc.tzinfo is None:
+                # This shouldn't happen, but just in case
+                now_utc = now_utc.replace(tzinfo=timezone.utc)
+            
             # Check token expiry
-            if datetime.now(timezone.utc) > token_obj.expires_at:
+            if now_utc > expires_at:
                 return templates.TemplateResponse("redirect_error.html", { # type: ignore
                     "request": request,
                     "error_title": "Link Expired",
                     "error_message": "This link has expired. Please request a new one from your admin.",
                     "error_code": "TOKEN_EXPIRED"
                 })
+            # ===== END FIX =====
             
             # Fetch group
             group = session.get(WhatsAppGroup, group_id)
@@ -356,7 +369,7 @@ async def redirect_link(request: Request, token: str):
             os_type = ua.os.family  # type: ignore # e.g., "iOS", "Android", "Windows", etc.
             
             # Check if WhatsApp is available on mobile
-            is_whatsapp_installed = "WhatsApp" in user_agent or "wv" in user_agent
+            is_whatsapp_installed = "WhatsApp" in user_agent or "wv" in user_agent # type: ignore
             has_whatsapp_business = "WhatsApp" in user_agent  # type: ignore # More specific check possible
             
             # ===== DESKTOP/TABLET HANDLING =====
