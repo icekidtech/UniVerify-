@@ -1,0 +1,170 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Manage WhatsApp Groups - Faculty of Computing Student Management System{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/manage_groups.css">
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h2>WhatsApp Group Management</h2>
+    <button id="add-group-btn" class="btn-primary">+ Add New Group</button>
+  </div>
+
+  {% if message %}
+    <div class="alert alert-{{ message_type }}">{{ message }}</div>
+  {% endif %}
+
+  <!-- Groups Table -->
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Description</th>
+          <th>Access Level</th>
+          <th>Series/Department</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="groups-tbody">
+        <!-- Populated via JavaScript -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add/Edit Group Modal -->
+<div id="group-modal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h3 id="modal-title">Add New WhatsApp Group</h3>
+    
+    <form id="group-form" method="POST">
+      <!-- Group Name -->
+      <div class="form-group">
+        <label for="group-name">Group Name *</label>
+        <input 
+          type="text" 
+          id="group-name" 
+          name="name" 
+          placeholder="e.g., Software Engineering Community"
+          required 
+        />
+        <small>Name of the WhatsApp group</small>
+      </div>
+
+      <!-- Original WhatsApp Link -->
+      <div class="form-group">
+        <label for="group-link">Original WhatsApp Link *</label>
+        <input 
+          type="url" 
+          id="group-link" 
+          name="original_link" 
+          placeholder="https://chat.whatsapp.com/..."
+          required 
+        />
+        <small>The actual WhatsApp group invite link (hidden from students)</small>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label for="group-description">Description</label>
+        <textarea 
+          id="group-description" 
+          name="description" 
+          placeholder="Brief description of this group..."
+          rows="3"
+        ></textarea>
+        <small>What is this group about? (optional)</small>
+      </div>
+
+      <!-- Icon Emoji -->
+      <div class="form-group">
+        <label for="group-emoji">Icon Emoji</label>
+        <input 
+          type="text" 
+          id="group-emoji" 
+          name="icon_emoji" 
+          placeholder="e.g., 💻, 🔧, 📚"
+          maxlength="2"
+        />
+        <small>Single emoji to represent this group (optional)</small>
+      </div>
+
+      <!-- Access Level -->
+      <div class="form-group">
+        <label for="access-level">Access Level *</label>
+        <select id="access-level" name="access_level" required onchange="updateAccessLevelFields()">
+          <option value="">Select Access Level</option>
+          <option value="global">Global (All Series)</option>
+          <option value="series">Series-Specific</option>
+          <option value="department">Department-Specific</option>
+        </select>
+        <small>Who can see and access this group?</small>
+      </div>
+
+      <!-- Series Selection (shown only for series/department access) -->
+      <div class="form-group" id="series-group" style="display: none;">
+        <label for="group-series">Series *</label>
+        <select id="group-series" name="series_id">
+          <option value="">Select Series</option>
+          {% for series in series %}
+            <option value="{{ series.id }}">{{ series.name }} ({{ series.series_code }})</option>
+          {% endfor %}
+        </select>
+        <small>Which series should have access?</small>
+      </div>
+
+      <!-- Department Selection (shown only for department access) -->
+      <div class="form-group" id="department-group" style="display: none;">
+        <label for="group-department">Department *</label>
+        <select id="group-department" name="department">
+          <option value="">Select Department</option>
+          <option value="Software Engineering">Software Engineering</option>
+          <option value="Computer Science">Computer Science</option>
+          <option value="Information Systems">Information Systems</option>
+          <option value="Data Science">Data Science</option>
+          <option value="Cybersecurity">Cybersecurity</option>
+        </select>
+        <small>Which department in the selected series?</small>
+      </div>
+
+      <!-- Status -->
+      <div class="form-group">
+        <label for="group-status">Status</label>
+        <select id="group-status" name="is_active">
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+        <small>Should this group be visible to students?</small>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Save Group</button>
+        <button type="button" class="btn-cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="delete-modal" class="modal" style="display: none;">
+  <div class="modal-content modal-sm">
+    <h3>Confirm Delete</h3>
+    <p>Are you sure you want to delete this group? This action cannot be undone.</p>
+    <div class="form-actions">
+      <button id="confirm-delete-btn" class="btn-danger">Delete</button>
+      <button class="btn-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/manage_groups.js"></script>
+{% endblock %}
