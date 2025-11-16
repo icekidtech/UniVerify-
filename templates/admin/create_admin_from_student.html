@@ -24,29 +24,52 @@
   <div class="create-admin-container">
     
     <!-- Step 1: Select Student -->
-    <div class="form-section">
-      <h3>Step 1: Select Student Account</h3>
-      <p class="section-description">Choose an existing student account to convert to admin. Only approved students are available.</p>
+    <div class="form-section" id="step-1">
+      <h3 data-step="1">Select Student Account</h3>
+      <p class="section-description">Choose an existing approved student account to convert to admin. Use the filters below to narrow down your search.</p>
       
-      <div class="search-box">
-        <input 
-          type="text" 
-          id="student-search" 
-          placeholder="Search by name, email, or reg number..." 
-          class="search-input"
-        />
+      <!-- Search and Filter Section -->
+      <div class="search-filter-container">
+        <div class="filter-group">
+          <label for="search-input">Search</label>
+          <input 
+            type="text"
+            id="search-input"
+            placeholder="Name, email, or reg #..."
+          />
+        </div>
+
+        <div class="filter-group">
+          <label for="series-filter">Series</label>
+          <select id="series-filter">
+            <option value="">All Series</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="department-filter">Department</label>
+          <select id="department-filter">
+            <option value="">All Departments</option>
+          </select>
+        </div>
+
+        <div class="filter-actions">
+          <button type="button" class="btn-clear-filters" onclick="clearFilters()">
+            Clear Filters
+          </button>
+        </div>
       </div>
 
+      <!-- Student Grid -->
       <div class="student-grid" id="student-grid">
-        <!-- Students loaded via JavaScript -->
-        <div class="loading">Loading students...</div>
+        <div class="loading">Loading approved students...</div>
       </div>
     </div>
 
     <!-- Step 2: Configure Admin -->
-    <form id="admin-form" method="POST" action="/admin/create-from-student" style="display: none;">
-      <div class="form-section">
-        <h3>Step 2: Configure Admin Account</h3>
+    <form id="admin-form" method="POST" action="/admin/create-from-student">
+      <div class="form-section" id="step-2">
+        <h3 data-step="2">Configure Admin Account</h3>
 
         <!-- Hidden student ID -->
         <input type="hidden" id="selected-student-id" name="student_id" />
@@ -104,7 +127,7 @@
         <!-- Department Selection (for Regular Admins) -->
         <div class="form-group" id="department-group" style="display: none;">
           <label for="admin-department">Department/Unit *</label>
-          <select id="admin-department" name="department" required>
+          <select id="admin-department" name="department">
             <option value="">Select Department</option>
             <option value="Software Engineering">Software Engineering</option>
             <option value="Information Systems">Information Systems</option>
@@ -125,18 +148,17 @@
               name="password" 
               placeholder="Enter strong password" 
               required 
+              oninput="updatePasswordStrength()"
             />
-            <button type="button" class="toggle-password" onclick="togglePassword()">👁️</button>
+            <button type="button" class="toggle-password" onclick="togglePasswordVisibility()">👁️</button>
           </div>
-          <small>Must be at least 8 characters with uppercase, lowercase, and numbers.</small>
-        </div>
-
-        <!-- Password Strength Indicator -->
-        <div id="password-strength" class="password-strength">
-          <div class="strength-bar">
-            <div id="strength-fill"></div>
+          <div class="password-strength">
+            <div class="strength-bar">
+              <div class="strength-fill" id="strength-fill"></div>
+            </div>
+            <div class="strength-text" id="strength-text">Weak</div>
           </div>
-          <small id="strength-text"></small>
+          <small>Minimum 8 characters with uppercase, lowercase, numbers, and symbols</small>
         </div>
 
         <!-- Confirm Password -->
@@ -145,24 +167,23 @@
           <input 
             type="password" 
             id="confirm-password" 
+            name="confirm_password" 
             placeholder="Re-enter password" 
             required 
-            onchange="validatePasswordMatch()"
+            oninput="validatePasswordMatch()"
           />
-          <small id="password-mismatch" style="color: red; display: none;">Passwords do not match!</small>
+          <small id="password-match-error" style="color: #dc3545; display: none;">Passwords do not match</small>
         </div>
 
         <!-- Summary -->
-        <div class="admin-summary">
-          <h4>Admin Account Summary</h4>
-          <div class="summary-content">
-            <p><strong>Email:</strong> <span id="summary-email"></span></p>
-            <p><strong>Name:</strong> <span id="summary-name"></span></p>
-            <p><strong>Role:</strong> <span id="summary-role"></span></p>
-            <p><strong>Series:</strong> <span id="summary-series"></span></p>
-            <p id="summary-dept" style="display: none;"><strong>Department:</strong> <span id="summary-dept-value"></span></p>
-            <p><strong>Status:</strong> <span class="badge badge-success">Active</span></p>
-          </div>
+        <div class="summary-section">
+          <h4>✓ Summary</h4>
+          <p><strong>Email:</strong> <span id="summary-email"></span></p>
+          <p><strong>Name:</strong> <span id="summary-name"></span></p>
+          <p><strong>Role:</strong> <span id="summary-role"></span></p>
+          <p><strong>Series:</strong> <span id="summary-series"></span></p>
+          <p id="summary-dept" style="display: none;"><strong>Department:</strong> <span id="summary-dept-value"></span></p>
+          <p><strong>Status:</strong> <span class="badge badge-success">Active</span></p>
         </div>
 
         <!-- Form Actions -->
