@@ -3,7 +3,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from sqlmodel import create_engine, Session, select
-from app.models.models import Student, WhatsAppGroup, AccessToken, Admin, AuditLog
+from app.models.models import Student, WhatsAppGroup, AccessToken, Admin, AuditLog, Series
 from app.config import settings
 from passlib.context import CryptContext
 from fastapi.responses import FileResponse # type: ignore
@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 import secrets
 import string
+import user_agents  # type: ignore # Add to imports: pip install user-agents
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -27,25 +28,8 @@ templates = Jinja2Templates(directory="templates")
 
 # Database setup
 engine = create_engine(settings.database_url, echo=True)
-# Create tables
-from sqlmodel import SQLModel
-SQLModel.metadata.create_all(engine)
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-def populate_groups():
-    with Session(engine) as session: # pyright: ignore[reportUnknownVariableType]
-        if not session.exec(select(WhatsAppGroup)).first():
-            groups = [
-                WhatsAppGroup(name="Software Engineering", original_link="https://chat.whatsapp.com/SElink", is_active=True),
-                WhatsAppGroup(name="Computer Science", original_link="https://chat.whatsapp.com/CSlink", is_active=True),
-                WhatsAppGroup(name="General Hangout", original_link="https://chat.whatsapp.com/General", is_active=True),
-            ]
-            for g in groups:
-                session.add(g)
-            session.commit()
-
-populate_groups()
 
 def generate_passcode(length: int = 12):
     """Generate a unique alphanumeric passcode"""
@@ -141,7 +125,7 @@ async def register(
                 break
 
         # Photo hash check
-        photo_content = await photo.read()
+        photo_content = await photo.read() # type: ignore
         photo_hash = hashlib.sha256(photo_content).hexdigest()
         for student in existing_students:
             if student.photo_path and os.path.exists(student.photo_path):
@@ -295,22 +279,128 @@ async def dashboard(request: Request, current_user: Student = Depends(get_curren
     })
 
 @app.get("/r/{token}")
-async def redirect_link(token: str):
-    payload = verify_token(token)
-    if not payload or "student_id" not in payload or "group_id" not in payload:
-        raise HTTPException(status_code=400, detail="Invalid token")
-    student_id = payload["student_id"] # type: ignore # type: ignore
-    group_id = payload["group_id"]
-    with Session(engine) as session:
-        token_obj = session.exec(select(AccessToken).where(AccessToken.token == token)).first()
-        if not token_obj or token_obj.used:
-            raise HTTPException(status_code=400, detail="Token already used or invalid")
-        group = session.get(WhatsAppGroup, group_id)
-        if not group:
-            raise HTTPException(status_code=404, detail="Group not found")
-        token_obj.used = True
-        session.commit()
-        return RedirectResponse(url=group.original_link)
+async def redirect_link(request: Request, token: str):
+    """
+    Secure WhatsApp group link redirect with device detection.
+    - Desktop: Show error message
+    - Mobile: Auto-launch WhatsApp or show instructions
+    """
+    try:
+        payload = verify_token(token)
+        if not payload or "student_id" not in payload or "group_id" not in payload:
+            raise HTTPException(status_code=400, detail="Invalid token")
+        
+        student_id = payload["student_id"]  # type: ignore
+        group_id = payload["group_id"]
+        
+        with Session(engine) as session:
+            # Fetch token record
+            token_obj = session.exec(
+                select(AccessToken).where(AccessToken.token == token)
+            ).first()
+            
+            if not token_obj or token_obj.used:
+                return templates.TemplateResponse("redirect_error.html", { # type: ignore
+                    "request": request,
+                    "error_title": "Link Already Used",
+                    "error_message": "This link has already been used. Please contact your admin for a new one.",
+                    "error_code": "TOKEN_USED"
+                })
+            
+            # Check token expiry
+            if datetime.now(timezone.utc) > token_obj.expires_at:
+                return templates.TemplateResponse("redirect_error.html", { # type: ignore
+                    "request": request,
+                    "error_title": "Link Expired",
+                    "error_message": "This link has expired. Please request a new one from your admin.",
+                    "error_code": "TOKEN_EXPIRED"
+                })
+            
+            # Fetch group
+            group = session.get(WhatsAppGroup, group_id)
+            if not group:
+                raise HTTPException(status_code=404, detail="Group not found")
+            
+            # Fetch student
+            student = session.get(Student, student_id)
+            if not student:
+                raise HTTPException(status_code=404, detail="Student not found")
+            
+            # Device detection
+            user_agent = request.headers.get("user-agent", "")
+            ua = user_agents.parse(user_agent) # type: ignore
+            
+            is_mobile = ua.is_mobile # type: ignore
+            is_tablet = ua.is_tablet # type: ignore
+            device_type = ua.device.family  # type: ignore # e.g., "iPhone", "Android", "Other"
+            os_type = ua.os.family  # type: ignore # e.g., "iOS", "Android", "Windows", etc.
+            
+            # Check if WhatsApp is available on mobile
+            is_whatsapp_installed = "WhatsApp" in user_agent or "wv" in user_agent
+            has_whatsapp_business = "WhatsApp" in user_agent  # type: ignore # More specific check possible
+            
+            # ===== DESKTOP/TABLET HANDLING =====
+            if not is_mobile or is_tablet:
+                return templates.TemplateResponse("redirect_desktop.html", { # type: ignore
+                    "request": request,
+                    "group_name": group.name,
+                    "group_description": group.description,
+                    "device_type": "desktop" if not is_tablet else "tablet"
+                })
+            
+            # ===== MOBILE HANDLING =====
+            # Mark token as used immediately
+            token_obj.used = True
+            token_obj.used_at = datetime.now(timezone.utc)
+            session.add(token_obj)
+            session.commit()
+            
+            # Log audit
+            audit = AuditLog(
+                admin_id=0,  # System action
+                action="group_link_accessed",
+                target_type="whatsapp_group",
+                target_id=group.id,  # type: ignore
+                details=f"Student {student.reg_number} accessed group {group.name} on {os_type}"
+            )
+            session.add(audit)
+            session.commit()
+            
+            # Return mobile redirect page with WhatsApp deep link
+            return templates.TemplateResponse("redirect_mobile.html", { # type: ignore
+                "request": request,
+                "group_name": group.name,
+                "group_description": group.description,
+                "original_link": group.original_link,
+                "os_type": os_type,
+                "device_type": device_type,
+                "is_whatsapp_installed": is_whatsapp_installed,
+                "student_name": student.name,
+                "series_name": student.series_id  # Could join with Series table
+            })
+    
+    except jwt.ExpiredSignatureError:
+        return templates.TemplateResponse("redirect_error.html", { # type: ignore
+            "request": request,
+            "error_title": "Link Expired",
+            "error_message": "This link has expired. Please request a new one.",
+            "error_code": "TOKEN_EXPIRED"
+        })
+    except jwt.InvalidTokenError:
+        return templates.TemplateResponse("redirect_error.html", { # type: ignore
+            "request": request,
+            "error_title": "Invalid Link",
+            "error_message": "This link is invalid or corrupted.",
+            "error_code": "INVALID_TOKEN"
+        })
+    except Exception as e:
+        logging.error(f"Redirect error: {str(e)}")
+        return templates.TemplateResponse("redirect_error.html", { # type: ignore
+            "request": request,
+            "error_title": "Something Went Wrong",
+            "error_message": "An unexpected error occurred. Please try again or contact support.",
+            "error_code": "SERVER_ERROR"
+        })
 
 # ============= ADMIN ROUTES =============
 
@@ -832,6 +922,241 @@ async def admin_settings(request: Request, current_admin: Admin = Depends(get_cu
         "user": current_admin,
         "user_type": "admin"
     })
+
+# ============= WHATSAPP GROUP MANAGEMENT ROUTES (ADMIN ONLY) =============
+
+@app.get("/admin/manage-groups")
+async def manage_groups(request: Request, current_admin: Admin = Depends(get_current_admin)):
+    """Display WhatsApp group management page (admin/super_admin only)"""
+    with Session(engine) as session:
+        groups = session.exec(select(WhatsAppGroup)).all()
+        series_list = session.exec(select(Series)).all()
+        
+    return templates.TemplateResponse("admin/manage_groups.html", { # type: ignore
+        "request": request,
+        "groups": groups,
+        "series": series_list,
+        "current_admin": current_admin
+    })
+
+@app.post("/admin/add-group")
+async def add_whatsapp_group(
+    request: Request,
+    name: str = Form(...),
+    original_link: str = Form(...),
+    access_level: str = Form(...),  # "global", "series", "department"
+    series_id: Optional[int] = Form(None),
+    department: Optional[str] = Form(None),
+    description: Optional[str] = Form(None),
+    icon_emoji: Optional[str] = Form(None),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Add a new WhatsApp group (admin/super_admin only)"""
+    
+    # Permission check: only super_admin can create global groups
+    if access_level == "global" and current_admin.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Only Super Admin can create global groups")
+    
+    # Permission check: admin can only create groups for their series
+    if access_level == "series" and current_admin.role == "admin":
+        if series_id != current_admin.series_id:
+            raise HTTPException(status_code=403, detail="You can only manage groups for your series")
+    
+    with Session(engine) as session:
+        # Validate series exists
+        if series_id:
+            series = session.get(Series, series_id)
+            if not series:
+                raise HTTPException(status_code=404, detail="Series not found")
+        
+        # Create new group
+        new_group = WhatsAppGroup(
+            name=name,
+            original_link=original_link,
+            access_level=access_level,
+            series_id=series_id if access_level != "global" else None,
+            department=department if access_level == "department" else None,
+            description=description,
+            icon_emoji=icon_emoji,
+            created_by=current_admin.id,
+            is_active=True
+        )
+        
+        session.add(new_group)
+        session.commit()
+        
+        # Log audit
+        audit = AuditLog(
+            admin_id=current_admin.id, # type: ignore
+            action="add_group",
+            target_type="whatsapp_group",
+            target_id=new_group.id, # type: ignore
+            details=f"Created group: {name} (access_level: {access_level})"
+        )
+        session.add(audit)
+        session.commit()
+    
+    return RedirectResponse(url="/admin/manage-groups", status_code=303)
+
+@app.get("/admin/get-group/{group_id}")
+async def get_group_data( # type: ignore
+    group_id: int,
+    current_admin: Admin = Depends(get_current_admin)
+) -> dict: # type: ignore
+    """Fetch group data for modal edit (admin/super_admin only)"""
+    with Session(engine) as session:
+        group = session.get(WhatsAppGroup, group_id)
+        if not group:
+            raise HTTPException(status_code=404, detail="Group not found")
+        
+        # Permission check
+        if group.access_level == "series" and current_admin.role == "admin":
+            if group.series_id != current_admin.series_id:
+                raise HTTPException(status_code=403, detail="Not authorized to access this group")
+        elif group.access_level == "global" and current_admin.role != "super_admin":
+            raise HTTPException(status_code=403, detail="Not authorized to access this group")
+        
+        return {
+            "id": group.id,
+            "name": group.name,
+            "original_link": group.original_link,
+            "access_level": group.access_level,
+            "series_id": group.series_id,
+            "department": group.department,
+            "description": group.description,
+            "icon_emoji": group.icon_emoji,
+            "is_active": group.is_active,
+            "created_at": group.created_at.isoformat()
+        } # type: ignore
+
+@app.post("/admin/update-group/{group_id}")
+async def update_whatsapp_group(
+    request: Request,
+    group_id: int,
+    name: str = Form(...),
+    original_link: str = Form(...),
+    access_level: str = Form(...),
+    series_id: Optional[int] = Form(None),
+    department: Optional[str] = Form(None),
+    description: Optional[str] = Form(None),
+    icon_emoji: Optional[str] = Form(None),
+    is_active: str = Form("true"),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Update WhatsApp group (admin/super_admin only)"""
+    
+    with Session(engine) as session:
+        group = session.get(WhatsAppGroup, group_id)
+        if not group:
+            raise HTTPException(status_code=404, detail="Group not found")
+        
+        # Permission check
+        if group.access_level == "global" and current_admin.role != "super_admin":
+            raise HTTPException(status_code=403, detail="Not authorized to edit this group")
+        
+        if group.access_level == "series" and current_admin.role == "admin":
+            if group.series_id != current_admin.series_id:
+                raise HTTPException(status_code=403, detail="Not authorized to edit this group")
+        
+        # Update fields
+        group.name = name
+        group.original_link = original_link
+        group.access_level = access_level
+        group.series_id = series_id if access_level != "global" else None
+        group.department = department if access_level == "department" else None
+        group.description = description
+        group.icon_emoji = icon_emoji
+        group.is_active = is_active == "true"
+        group.updated_at = datetime.now(timezone.utc)
+        
+        session.add(group)
+        session.commit()
+        
+        # Log audit
+        audit = AuditLog(
+            admin_id=current_admin.id, # type: ignore
+            action="update_group",
+            target_type="whatsapp_group",
+            target_id=group.id, # type: ignore
+            details=f"Updated group: {name}"
+        )
+        session.add(audit)
+        session.commit()
+    
+    return RedirectResponse(url="/admin/manage-groups", status_code=303)
+
+@app.post("/admin/delete-group/{group_id}")
+async def delete_whatsapp_group(
+    request: Request,
+    group_id: int,
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Delete/deactivate WhatsApp group (admin/super_admin only)"""
+    
+    with Session(engine) as session:
+        group = session.get(WhatsAppGroup, group_id)
+        if not group:
+            raise HTTPException(status_code=404, detail="Group not found")
+        
+        # Permission check
+        if group.access_level == "global" and current_admin.role != "super_admin":
+            raise HTTPException(status_code=403, detail="Not authorized to delete this group")
+        
+        if group.access_level == "series" and current_admin.role == "admin":
+            if group.series_id != current_admin.series_id:
+                raise HTTPException(status_code=403, detail="Not authorized to delete this group")
+        
+        # Soft delete (mark as inactive instead of removing)
+        group.is_active = False
+        session.add(group)
+        session.commit()
+        
+        # Log audit
+        audit = AuditLog(
+            admin_id=current_admin.id, # type: ignore
+            action="delete_group",
+            target_type="whatsapp_group",
+            target_id=group.id, # type: ignore
+            details=f"Deleted group: {group.name}"
+        )
+        session.add(audit)
+        session.commit()
+    
+    return RedirectResponse(url="/admin/manage-groups", status_code=303)
+
+@app.get("/admin/groups-list")
+async def get_groups_list(current_admin: Admin = Depends(get_current_admin)) -> dict: # type: ignore
+    """Get all accessible groups (JSON response for AJAX)"""
+    with Session(engine) as session:
+        if current_admin.role == "super_admin":
+            # Super admin sees all groups
+            groups = session.exec(select(WhatsAppGroup)).all()
+        else:
+            # Regular admin sees only their series groups
+            groups = session.exec(
+                select(WhatsAppGroup).where(
+                    (WhatsAppGroup.series_id == current_admin.series_id) |
+                    (WhatsAppGroup.access_level == "global")
+                )
+            ).all()
+        
+        return {
+            "groups": [
+                {
+                    "id": g.id,
+                    "name": g.name,
+                    "access_level": g.access_level,
+                    "series_id": g.series_id,
+                    "department": g.department,
+                    "description": g.description,
+                    "icon_emoji": g.icon_emoji,
+                    "is_active": g.is_active,
+                    "created_by": g.created_by,
+                    "created_at": g.created_at.isoformat()
+                }
+                for g in groups
+            ]
+        } # type: ignore
 
 ################ ERROR HANDLERS ################
 
