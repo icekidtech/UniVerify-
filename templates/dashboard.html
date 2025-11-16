@@ -2,6 +2,10 @@
 
 {% block title %}Student Dashboard - Faculty of Computing Student Management System{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/dashboard_groups.css">
+{% endblock %}
+
 {% block content %}
 <div class="dashboard-header">
     <h2>Welcome, {{ user.name }}</h2>
@@ -24,15 +28,37 @@
     <div class="dashboard-links-section">
         <h3>Your WhatsApp Group Links</h3>
         {% if links %}
-            <div class="links-grid">
+            <div class="groups-grid">
                 {% for link in links %}
-                    <a href="{{ link.url }}" class="link-card" target="_blank">
-                        <p>{{ link.group_name }}</p>
-                    </a>
+                    <div class="group-card">
+                        <div class="group-card-header">
+                            <div class="group-icon">{{ link.icon_emoji }}</div>
+                            <h4 class="group-name">{{ link.name }}</h4>
+                        </div>
+                        
+                        <div class="group-card-body">
+                            {% if link.description %}
+                                <p class="group-description">{{ link.description }}</p>
+                            {% else %}
+                                <p class="group-description text-muted">Join our community group</p>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="group-card-footer">
+                            <a href="{{ link.url }}" class="btn-join">
+                                💬 Join Group
+                            </a>
+                        </div>
+                    </div>
                 {% endfor %}
             </div>
         {% else %}
-            <p>No links available at this time.</p>
+            <div class="empty-state">
+                <div class="empty-icon">📭</div>
+                <h4>No Groups Available</h4>
+                <p>There are no WhatsApp groups available for you at the moment.</p>
+                <p class="text-muted">Check back later or contact your admin for more information.</p>
+            </div>
         {% endif %}
     </div>
 {% elif user.status == "pending" %}
