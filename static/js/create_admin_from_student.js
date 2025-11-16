@@ -3,6 +3,7 @@
 let allStudents = [];
 let selectedStudent = null;
 let generatedPasscode = null;
+let generatedPassword = null;
 
 // Generate passcode function
 function generatePasscode(length = 12) {
@@ -12,6 +13,27 @@ function generatePasscode(length = 12) {
         passcode += characters.charAt(Math.floor(Math.random() * characters.length));
     }
     return passcode;
+}
+
+// Generate strong password function
+function generateStrongPassword(length = 12) {
+    const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const lowercase = 'abcdefghijklmnopqrstuvwxyz';
+    const numbers = '0123456789';
+    const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+    const allChars = uppercase + lowercase + numbers + symbols;
+    
+    let password = '';
+    password += uppercase.charAt(Math.floor(Math.random() * uppercase.length));
+    password += lowercase.charAt(Math.floor(Math.random() * lowercase.length));
+    password += numbers.charAt(Math.floor(Math.random() * numbers.length));
+    password += symbols.charAt(Math.floor(Math.random() * symbols.length));
+    
+    for (let i = 4; i < length; i++) {
+        password += allChars.charAt(Math.floor(Math.random() * allChars.length));
+    }
+    
+    return password.split('').sort(() => Math.random() - 0.5).join('');
 }
 
 // Load approved students on page load
@@ -239,9 +261,11 @@ function escapeHtml(text) {
 function selectStudent(id, name, email, regNumber, department, seriesCode, seriesId) {
     selectedStudent = { id, name, email, regNumber, department, seriesCode, seriesId };
     
-    // Generate unique passcode
+    // Generate unique passcode and password
     generatedPasscode = generatePasscode(12);
+    generatedPassword = generateStrongPassword(12);
     console.log('Generated passcode:', generatedPasscode);
+    console.log('Generated password:', generatedPassword);
     
     // Update form fields
     document.getElementById('selected-student-id').value = id;
@@ -254,6 +278,10 @@ function selectStudent(id, name, email, regNumber, department, seriesCode, serie
     // Display generated passcode
     document.getElementById('generated-passcode').textContent = generatedPasscode;
     document.getElementById('passcode-input').value = generatedPasscode;
+    
+    // Set hidden password fields
+    document.getElementById('admin-password').value = generatedPassword;
+    document.getElementById('confirm-password').value = generatedPassword;
 
     // Update summary
     document.getElementById('summary-name').textContent = name;
@@ -295,10 +323,60 @@ function copyPasscodeToClipboard() {
     });
 }
 
+// Copy credential to clipboard
+function copyCredential(elementId) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+    
+    const text = element.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => {
+            btn.textContent = originalText;
+        }, 2000);
+    }).catch(() => {
+        alert('Failed to copy. Please try again.');
+    });
+}
+
+// Show success screen
+function showSuccessScreen(adminName, adminEmail, adminRole, adminDepartment) {
+    document.getElementById('form-container').style.display = 'none';
+    document.getElementById('success-container').style.display = 'block';
+    
+    document.getElementById('success-name').textContent = adminName;
+    document.getElementById('success-email').textContent = adminEmail;
+    document.getElementById('success-role').textContent = adminRole === 'super_admin' ? 'Super Admin' : 'Regular Admin';
+    document.getElementById('success-department').textContent = adminDepartment || 'N/A';
+    
+    document.getElementById('share-email').textContent = adminEmail;
+    document.getElementById('share-passcode').textContent = generatedPasscode;
+    document.getElementById('share-password').textContent = generatedPassword;
+    
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ✅ Create another admin
+function createAnother() {
+    document.getElementById('success-container').style.display = 'none';
+    document.getElementById('form-container').style.display = 'block';
+    document.getElementById('step-1').style.display = 'block';
+    document.getElementById('admin-form').classList.remove('show');
+    document.getElementById('admin-form').reset();
+    selectedStudent = null;
+    generatedPasscode = null;
+    generatedPassword = null;
+    clearFilters();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 // Back to student selection
 function backToStudentSelection() {
     selectedStudent = null;
     generatedPasscode = null;
+    generatedPassword = null;
     document.getElementById('step-1').style.display = 'block';
     document.getElementById('admin-form').classList.remove('show');
     document.getElementById('admin-form').reset();
