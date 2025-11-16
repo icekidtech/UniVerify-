@@ -234,11 +234,29 @@ async def dashboard(request: Request, current_user: Student = Depends(get_curren
     links = []
     if current_user.status == "approved":
         with Session(engine) as session:
-            groups = session.exec(select(WhatsAppGroup).where(WhatsAppGroup.is_active == True)).all()
+            # Get groups that match student's access level
+            groups = session.exec(
+                select(WhatsAppGroup).where(WhatsAppGroup.is_active == True)
+            ).all()
+            
+            # Filter based on access level
+            accessible_groups = []
             for group in groups:
+                # Global access - show to everyone
+                if group.access_level == "global":
+                    accessible_groups.append(group) # type: ignore
+                # Series-specific access
+                elif group.access_level == "series" and group.series_id == current_user.series_id:
+                    accessible_groups.append(group) # type: ignore
+                # Department-specific access
+                elif group.access_level == "department" and group.series_id == current_user.series_id and group.department == current_user.department:
+                    accessible_groups.append(group) # type: ignore
+            
+            # Generate tokens for accessible groups
+            for group in accessible_groups: # type: ignore
                 existing_token = session.exec(select(AccessToken).where(
                     AccessToken.student_id == current_user.id,
-                    AccessToken.group_id == group.id,
+                    AccessToken.group_id == group.id, # type: ignore
                     AccessToken.used == False
                 )).first()
                 
@@ -256,8 +274,8 @@ async def dashboard(request: Request, current_user: Student = Depends(get_curren
                 if token_valid:
                     token = existing_token.token # type: ignore
                 else:
-                    token_data = {"student_id": current_user.id, "group_id": group.id}
-                    token = jwt.encode(token_data, settings.jwt_secret_key, algorithm="HS256")
+                    token_data = {"student_id": current_user.id, "group_id": group.id} # type: ignore
+                    token = jwt.encode(token_data, settings.jwt_secret_key, algorithm="HS256") # type: ignore
                     access_token = AccessToken(
                         student_id=current_user.id, # type: ignore
                         group_id=group.id, # type: ignore
@@ -268,7 +286,9 @@ async def dashboard(request: Request, current_user: Student = Depends(get_curren
                     session.commit()
                 
                 links.append({ # type: ignore
-                    "name": group.name,
+                    "name": group.name, # type: ignore
+                    "description": group.description, # type: ignore
+                    "icon_emoji": group.icon_emoji or "📱", # type: ignore
                     "url": f"/r/{token}"
                 })
 
@@ -295,11 +315,11 @@ async def redirect_link(request: Request, token: str):
         
         with Session(engine) as session:
             # Fetch token record
-            token_obj = session.exec(
-                select(AccessToken).where(AccessToken.token == token)
+            token_obj = session.exec( # type: ignore
+                select(AccessToken).where(AccessToken.token == token) # type: ignore
             ).first()
             
-            if not token_obj or token_obj.used:
+            if not token_obj or token_obj.used: # type: ignore
                 return templates.TemplateResponse("redirect_error.html", { # type: ignore
                     "request": request,
                     "error_title": "Link Already Used",
@@ -415,9 +435,9 @@ async def admin_login(
     password: str = Form(...),
 ):
     with Session(engine) as session:
-        admin = session.exec(select(Admin).where(Admin.email == email, Admin.is_active == True)).first()
+        admin = session.exec(select(Admin).where(Admin.email == email, Admin.is_active == True)).first() # type: ignore
         
-        if not admin or not verify_password(password, admin.password_hash):
+        if not admin or not verify_password(password, admin.password_hash): # type: ignore
             return templates.TemplateResponse("admin/login.html", {"request": request, "error": "Invalid email or password."}) # type: ignore
 
         admin_token = create_access_token(data={"sub": str(admin.id), "role": admin.role}, expires_delta=timedelta(days=30), token_type="admin")
