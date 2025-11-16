@@ -1,148 +1,253 @@
 // Admin creation from student account
 
+let allStudents = [];
 let selectedStudent = null;
 
+// Load approved students on page load
 async function loadApprovedStudents() {
     try {
-        const response = await fetch('/api/students/approved');
-        const students = await response.json();
-        displayStudents(students);
+        // Load series list
+        const seriesRes = await fetch('/api/series-list');
+        const seriesData = await seriesRes.json();
+        populateSeriesFilter(seriesData.series);
+
+        // Load departments list
+        const deptRes = await fetch('/api/departments-list');
+        const deptData = await deptRes.json();
+        populateDepartmentFilter(deptData.departments);
+
+        // Load approved students
+        const studentsRes = await fetch('/api/students/approved');
+        const studentsData = await studentsRes.json();
+        allStudents = studentsData.students;
+        displayStudents(allStudents);
     } catch (error) {
-        console.error('Error loading students:', error);
+        console.error('Error loading data:', error);
+        document.getElementById('student-grid').innerHTML = '<div class="no-data">Error loading students. Please try again.</div>';
     }
 }
 
+// Populate series filter dropdown
+function populateSeriesFilter(series) {
+    const select = document.getElementById('series-filter');
+    series.forEach(s => {
+        const option = document.createElement('option');
+        option.value = s.id;
+        option.textContent = `${s.series_code} - ${s.name}`;
+        select.appendChild(option);
+    });
+    
+    select.addEventListener('change', applyFilters);
+}
+
+// Populate department filter dropdown
+function populateDepartmentFilter(departments) {
+    const select = document.getElementById('department-filter');
+    departments.forEach(dept => {
+        const option = document.createElement('option');
+        option.value = dept;
+        option.textContent = dept;
+        select.appendChild(option);
+    });
+
+    select.addEventListener('change', applyFilters);
+}
+
+// Apply all filters and search
+function applyFilters() {
+    const searchTerm = document.getElementById('search-input').value.toLowerCase();
+    const seriesId = document.getElementById('series-filter').value;
+    const department = document.getElementById('department-filter').value;
+
+    const filtered = allStudents.filter(student => {
+        const matchesSearch = !searchTerm || 
+            student.name.toLowerCase().includes(searchTerm) ||
+            student.email.toLowerCase().includes(searchTerm) ||
+            student.reg_number.toLowerCase().includes(searchTerm);
+
+        const matchesSeries = !seriesId || student.series_id == seriesId;
+        const matchesDept = !department || student.department === department;
+
+        return matchesSearch && matchesSeries && matchesDept;
+    });
+
+    displayStudents(filtered);
+}
+
+// Clear all filters
+function clearFilters() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('series-filter').value = '';
+    document.getElementById('department-filter').value = '';
+    displayStudents(allStudents);
+}
+
+// Display students in grid
 function displayStudents(students) {
     const grid = document.getElementById('student-grid');
     grid.innerHTML = '';
 
     if (students.length === 0) {
-        grid.innerHTML = '<p class="no-data">No approved students found.</p>';
+        grid.innerHTML = '<div class="no-data">No approved students found matching your criteria.</div>';
         return;
     }
 
     students.forEach(student => {
         const card = document.createElement('div');
         card.className = 'student-card';
+        card.dataset.studentId = student.id;
         card.innerHTML = `
             <div class="card-header">
                 <h4>${student.name}</h4>
                 <span class="badge badge-success">Approved</span>
             </div>
             <div class="card-body">
-                <p><strong>Email:</strong> ${student.email}</p>
-                <p><strong>Reg #:</strong> ${student.reg_number}</p>
-                <p><strong>Department:</strong> ${student.department}</p>
-                <p><strong>Series:</strong> <span class="series-badge">${student.series_code}</span></p>
+                <div class="info-row">
+                    <span class="info-label">Email:</span>
+                    <span class="info-value">${student.email}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Reg #:</span>
+                    <span class="info-value">${student.reg_number}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Department:</span>
+                    <span class="info-value"><span class="dept-badge">${student.department}</span></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Series:</span>
+                    <span class="info-value"><span class="series-badge">${student.series_code}</span></span>
+                </div>
             </div>
-            <button class="btn-primary" onclick="selectStudent(${student.id}, '${student.name}', '${student.email}', '${student.reg_number}', '${student.department}', '${student.series_code}')">
-                Select
-            </button>
+            <div class="card-footer">
+                <button type="button" class="btn-select" onclick="selectStudent(${student.id}, '${student.name}', '${student.email}', '${student.reg_number}', '${student.department}', '${student.series_code}', ${student.series_id})">
+                    Select
+                </button>
+            </div>
         `;
         grid.appendChild(card);
     });
+
+    // Add event listeners to cards
+    document.querySelectorAll('.student-card').forEach(card => {
+        card.addEventListener('click', function(e) {
+            if (e.target.closest('.btn-select')) return;
+            const button = this.querySelector('.btn-select');
+            button.click();
+        });
+    });
 }
 
-function selectStudent(id, name, email, reg, dept, series) {
-    selectedStudent = { id, name, email, reg, dept, series };
+// Select a student
+function selectStudent(id, name, email, regNumber, department, seriesCode, seriesId) {
+    selectedStudent = { id, name, email, regNumber, department, seriesCode, seriesId };
     
+    // Update form fields
     document.getElementById('selected-student-id').value = id;
     document.getElementById('display-name').textContent = name;
     document.getElementById('display-email').textContent = email;
-    document.getElementById('display-reg').textContent = reg;
-    document.getElementById('display-dept').textContent = dept;
-    document.getElementById('display-series').textContent = series;
-    
+    document.getElementById('display-reg').textContent = regNumber;
+    document.getElementById('display-dept').textContent = department;
+    document.getElementById('display-series').textContent = `${seriesCode}`;
+
+    // Update summary
     document.getElementById('summary-name').textContent = name;
     document.getElementById('summary-email').textContent = email;
-    document.getElementById('summary-series').textContent = series;
-    
-    document.querySelector('.form-section').style.display = 'none';
-    document.getElementById('admin-form').style.display = 'block';
+    document.getElementById('summary-series').textContent = seriesCode;
+
+    // Highlight selected card
+    document.querySelectorAll('.student-card').forEach(card => card.classList.remove('selected'));
+    document.querySelector(`[data-student-id="${id}"]`).classList.add('selected');
+
+    // Show step 2
+    document.getElementById('step-1').style.display = 'none';
+    document.getElementById('admin-form').classList.add('show');
+
+    // Scroll to form
+    document.getElementById('admin-form').scrollIntoView({ behavior: 'smooth' });
 }
 
+// Back to student selection
 function backToStudentSelection() {
-    document.querySelector('.form-section').style.display = 'block';
-    document.getElementById('admin-form').style.display = 'none';
     selectedStudent = null;
+    document.getElementById('step-1').style.display = 'block';
+    document.getElementById('admin-form').classList.remove('show');
+    document.getElementById('admin-form').reset();
+    document.querySelectorAll('.student-card').forEach(card => card.classList.remove('selected'));
+    clearFilters();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// Update department field visibility based on role
 function updateDepartmentField() {
     const role = document.querySelector('input[name="role"]:checked').value;
     const deptGroup = document.getElementById('department-group');
-    const deptSelect = document.getElementById('admin-department');
-    
+    const deptInput = document.getElementById('admin-department');
+
     if (role === 'admin') {
         deptGroup.style.display = 'block';
-        deptSelect.required = true;
+        deptInput.required = true;
+        document.getElementById('summary-role').textContent = 'Regular Admin';
         document.getElementById('summary-dept').style.display = 'block';
     } else {
         deptGroup.style.display = 'none';
-        deptSelect.required = false;
+        deptInput.required = false;
+        deptInput.value = '';
+        document.getElementById('summary-role').textContent = 'Super Admin';
         document.getElementById('summary-dept').style.display = 'none';
     }
-    
-    updateSummary();
 }
 
-function togglePassword() {
+// Toggle password visibility
+function togglePasswordVisibility() {
     const input = document.getElementById('admin-password');
-    input.type = input.type === 'password' ? 'text' : 'password';
+    const button = event.target;
+    if (input.type === 'password') {
+        input.type = 'text';
+        button.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        button.textContent = '👁️';
+    }
 }
 
-function checkPasswordStrength(password) {
-    let strength = 0;
-    if (password.length >= 8) strength++;
-    if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
-    if (/\d/.test(password)) strength++;
-    if (/[^a-zA-Z0-9]/.test(password)) strength++;
-    
-    return strength;
-}
-
-document.getElementById('admin-password')?.addEventListener('input', function() {
-    const strength = checkPasswordStrength(this.value);
+// Update password strength indicator
+function updatePasswordStrength() {
+    const password = document.getElementById('admin-password').value;
     const fill = document.getElementById('strength-fill');
     const text = document.getElementById('strength-text');
-    
+
+    let strength = 0;
+    if (password.length >= 8) strength++;
+    if (/[a-z]/.test(password)) strength++;
+    if (/[A-Z]/.test(password)) strength++;
+    if (/[0-9]/.test(password)) strength++;
+    if (/[^a-zA-Z0-9]/.test(password)) strength++;
+
     const levels = ['Weak', 'Fair', 'Good', 'Strong', 'Very Strong'];
     const colors = ['#f44336', '#ff9800', '#ffc107', '#4caf50', '#2e7d32'];
-    
-    fill.style.width = (strength * 25) + '%';
-    fill.style.backgroundColor = colors[strength];
-    text.textContent = levels[strength];
-});
 
+    fill.style.width = (strength * 20) + '%';
+    fill.style.backgroundColor = colors[Math.max(0, strength - 1)];
+    text.textContent = levels[Math.max(0, strength - 1)];
+    text.style.color = colors[Math.max(0, strength - 1)];
+}
+
+// Validate password match
 function validatePasswordMatch() {
-    const pass = document.getElementById('admin-password').value;
+    const password = document.getElementById('admin-password').value;
     const confirm = document.getElementById('confirm-password').value;
-    const mismatch = document.getElementById('password-mismatch');
-    
-    if (pass !== confirm) {
-        mismatch.style.display = 'block';
+    const error = document.getElementById('password-match-error');
+
+    if (confirm && password !== confirm) {
+        error.style.display = 'block';
     } else {
-        mismatch.style.display = 'none';
+        error.style.display = 'none';
     }
 }
 
-function updateSummary() {
-    const role = document.querySelector('input[name="role"]:checked')?.value;
-    const dept = document.getElementById('admin-department').value;
-    
-    document.getElementById('summary-role').textContent = role === 'super_admin' ? 'Super Admin' : 'Regular Admin';
-    if (role === 'admin') {
-        document.getElementById('summary-dept-value').textContent = dept || 'Not selected';
-    }
-}
+// Add event listener to search input
+document.getElementById('search-input')?.addEventListener('input', applyFilters);
 
-// Search functionality
-document.getElementById('student-search')?.addEventListener('input', function(e) {
-    const searchTerm = e.target.value.toLowerCase();
-    document.querySelectorAll('.student-card').forEach(card => {
-        const text = card.textContent.toLowerCase();
-        card.style.display = text.includes(searchTerm) ? 'block' : 'none';
-    });
-});
-
-// Initialize
+// Initialize on page load
 document.addEventListener('DOMContentLoaded', loadApprovedStudents);
