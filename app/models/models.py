@@ -21,7 +21,7 @@ class Student(SQLModel, table=True):
     department: str
     photo_path: str
     passcode: str
-    series_id: Optional[int] = Field(default=None, foreign_key="series.id")  # NEW
+    series_id: Optional[int] = Field(default=None, foreign_key="series.id")
     status: str = "pending"  # pending, approved, rejected
     submitted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     approved_at: Optional[datetime] = None
@@ -31,25 +31,40 @@ class Student(SQLModel, table=True):
 class Admin(SQLModel, table=True):
     """Now created FROM an existing student account"""
     id: Optional[int] = Field(default=None, primary_key=True)
-    student_id: Optional[int] = Field(default=None, foreign_key="student.id")  # NEW: link to student
+    student_id: Optional[int] = Field(default=None, foreign_key="student.id")
     email: str = Field(unique=True)
     password_hash: str
     name: str
     role: str  # "super_admin", "admin"
-    series_id: Optional[int] = Field(default=None, foreign_key="series.id")  # NEW: inherited from student
+    series_id: Optional[int] = Field(default=None, foreign_key="series.id")  # Inherited from student
     department: Optional[str] = None  # specific department in their series
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[int] = None  # super_admin ID
     is_active: bool = True
 
-class WhatsAppGroup(SQLModel, table=True):
-    """Now series-specific"""
+class WhatsAppGroup(SQLModel, table=True): # type: ignore
+    """Now series-specific with access level controls"""
     id: Optional[int] = Field(default=None, primary_key=True)
-    series_id: Optional[int] = Field(default=None, foreign_key="series.id")  # NEW
+    series_id: Optional[int] = Field(default=None, foreign_key="series.id")  # Inherited from series
     name: str  # e.g., "Software Engineering"
     original_link: str
+    
+    # NEW: Access Control Fields
+    access_level: str = "global"  # "global", "series", "department"
+    # access_level explanation:
+    # - "global": Available to all series
+    # - "series": Only available to students in series_id
+    # - "department": Only available to students in specific department within series_id
+    
+    department: Optional[str] = None  # Used when access_level == "department"
+    # e.g., "Software Engineering", "Computer Science"
+    
+    description: Optional[str] = None  # e.g., "Join our Software Engineering community"
+    icon_emoji: Optional[str] = None  # e.g., "💻", "🔧"
+    
     created_by: Optional[int] = None  # admin ID
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
 
 class AccessToken(SQLModel, table=True):
@@ -64,8 +79,9 @@ class AccessToken(SQLModel, table=True):
 
 class AuditLog(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    admin_id: int = Field(foreign_key="admin.id")
-    action: str  # "approved", "rejected", "deleted", "link_created", etc.
-    target_student_id: Optional[int] = Field(default=None, foreign_key="student.id")
+    admin_id: int
+    action: str  # "approve", "reject", "add_group", "delete_group", etc.
+    target_type: str  # "student", "whatsapp_group", etc.
+    target_id: int
     details: Optional[str] = None
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
