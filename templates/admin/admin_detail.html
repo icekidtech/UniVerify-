@@ -1,0 +1,132 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Admin Details - Faculty of Computing Student Management System{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/admin_detail.css">
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h2>Admin Details</h2>
+    <a href="/admin/manage-admins" class="btn-secondary">← Back to Admins</a>
+  </div>
+
+  {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+
+  {% if message %}
+    <div class="alert alert-{{ message_type }}">{{ message }}</div>
+  {% endif %}
+
+  <div class="admin-detail-container">
+    <!-- Admin Information -->
+    <div class="detail-section">
+      <h3>Admin Information</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <label>Full Name</label>
+          <p>{{ admin.name }}</p>
+        </div>
+        <div class="info-item">
+          <label>Email Address</label>
+          <p>{{ admin.email }}</p>
+        </div>
+        <div class="info-item">
+          <label>Role</label>
+          <p><span class="badge {% if admin.role == 'super_admin' %}badge-danger{% else %}badge-info{% endif %}">{{ admin.role | replace('_', ' ') | title }}</span></p>
+        </div>
+        <div class="info-item">
+          <label>Department</label>
+          <p>{{ admin.department or 'N/A' }}</p>
+        </div>
+        <div class="info-item">
+          <label>Phone</label>
+          <p>{{ admin.phone or 'Not provided' }}</p>
+        </div>
+        <div class="info-item">
+          <label>Status</label>
+          <p><span class="status-badge {% if admin.is_active %}active{% else %}inactive{% endif %}">{{ 'Active' if admin.is_active else 'Inactive' }}</span></p>
+        </div>
+        <div class="info-item">
+          <label>Created At</label>
+          <p>{{ admin.created_at.strftime('%Y-%m-%d %H:%M:%S') if admin.created_at else 'N/A' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Details -->
+    <div class="detail-section">
+      <h3>Edit Details</h3>
+      <form id="admin-edit-form" method="POST" action="/admin/update-admin/{{ admin.id }}">
+        <div class="form-group">
+          <label for="admin-name">Full Name</label>
+          <input type="text" id="admin-name" name="name" value="{{ admin.name }}" required />
+        </div>
+
+        <div class="form-group">
+          <label for="admin-email">Email Address</label>
+          <input type="email" id="admin-email" name="email" value="{{ admin.email }}" required />
+        </div>
+
+        <div class="form-group">
+          <label for="admin-phone">Phone</label>
+          <input type="tel" id="admin-phone" name="phone" value="{{ admin.phone or '' }}" />
+        </div>
+
+        <div class="form-group">
+          <label for="admin-role">Role</label>
+          <select id="admin-role" name="role" required>
+            <option value="admin" {% if admin.role == 'admin' %}selected{% endif %}>Admin</option>
+            <option value="super_admin" {% if admin.role == 'super_admin' %}selected{% endif %}>Super Admin</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="admin-department">Department</label>
+          <input type="text" id="admin-department" name="department" value="{{ admin.department or '' }}" />
+        </div>
+
+        <div class="form-group">
+          <label for="admin-status">Status</label>
+          <select id="admin-status" name="is_active">
+            <option value="true" {% if admin.is_active %}selected{% endif %}>Active</option>
+            <option value="false" {% if not admin.is_active %}selected{% endif %}>Inactive</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-primary">Save Changes</button>
+      </form>
+    </div>
+
+    <!-- Passcode Management -->
+    <div class="detail-section">
+      <h3>Passcode Management</h3>
+      <p>Generate a new passcode for this admin. The current passcode will be replaced.</p>
+      <button id="regenerate-passcode-btn" class="btn-warning">Generate New Passcode</button>
+      
+      <div id="passcode-display" style="display: none; margin-top: 20px;">
+        <div class="passcode-showcase">
+          <span class="passcode-label">New Passcode:</span>
+          <code id="new-passcode" class="passcode-code"></code>
+          <button type="button" class="copy-btn" onclick="copyNewPasscode()">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="detail-section danger-zone">
+      <h3>⚠️ Danger Zone</h3>
+      <p>Permanently delete this admin account from the system. This action cannot be undone.</p>
+      <button id="delete-admin-btn" class="btn-danger">Delete Admin Account</button>
+    </div>
+
+    <!-- Feedback Message -->
+    <div id="feedback-message" class="feedback-message" style="display: none;"></div>
+  </div>
+</div>
+
+<script src="/static/js/admin_detail.js"></script>
+{% endblock %}
