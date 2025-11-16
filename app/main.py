@@ -1324,3 +1324,85 @@ async def get_departments_list(current_admin: Admin = Depends(get_current_admin)
     ]
     
     return {"departments": departments} # type: ignore
+
+# Add this after the @app.get("/admin/create-admin-page") route
+
+@app.post("/admin/create-from-student")
+async def create_admin_from_student(
+    request: Request,
+    student_id: int = Form(...),
+    role: str = Form(...),
+    department: Optional[str] = Form(None),
+    password: str = Form(...),
+    confirm_password: str = Form(...),
+    passcode: str = Form(...),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Create admin account from existing student"""
+    if current_admin.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admins can create admins")
+    
+    # Validate passwords match
+    if password != confirm_password:
+        return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
+            "request": request,
+            "error": "Passwords do not match"
+        })
+    
+    # Validate password strength
+    if len(password) < 8:
+        return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
+            "request": request,
+            "error": "Password must be at least 8 characters long"
+        })
+    
+    with Session(engine) as session:
+        # Get the student
+        student = session.get(Student, student_id)
+        if not student:
+            return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
+                "request": request,
+                "error": "Student not found"
+            })
+        
+        # Check if email is already used as admin
+        existing_admin = session.exec(
+            select(Admin).where(Admin.email == student.email)
+        ).first()
+        
+        if existing_admin:
+            return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
+                "request": request,
+                "error": f"Email {student.email} is already in use as an admin account"
+            })
+        
+        # Create new admin
+        new_admin = Admin(
+            name=student.name,
+            email=student.email,
+            phone=student.phone, # type: ignore
+            password_hash=hash_password(password),
+            passcode=passcode, # type: ignore
+            role=role,
+            department=department if role == "admin" else student.department,
+            is_active=True
+        )
+        
+        session.add(new_admin)
+        
+        # Log audit
+        audit = AuditLog(
+            admin_id=current_admin.id,  # type: ignore
+            action="create_admin",
+            target_type="admin",
+            target_id=new_admin.id,  # type: ignore
+            details=f"Created admin from student: {student.name} ({student.reg_number}) - Role: {role}"
+        )
+        session.add(audit)
+        session.commit()
+        
+        return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
+            "request": request,
+            "message": f"Admin account created successfully for {student.name}!",
+            "message_type": "success"
+        })
