@@ -10,7 +10,6 @@
 <div class="main-content">
   <div class="page-header">
     <h2>Create Admin Account from Student</h2>
-    <a href="/admin/manage-admins" class="btn-secondary">← Back to Admins</a>
   </div>
 
   {% if error %}
@@ -25,8 +24,13 @@
     
     <!-- Step 1: Select Student -->
     <div class="form-section" id="step-1">
-      <h3 data-step="1">Select Student Account</h3>
-      <p class="section-description">Choose an existing approved student account to convert to admin. Use the filters below to narrow down your search.</p>
+      <div class="section-header">
+        <div>
+          <h3 data-step="1">Select Student Account</h3>
+          <p class="section-description">Choose an existing approved student account to convert to admin. Use the filters below to narrow down your search.</p>
+        </div>
+        <a href="/admin/manage-admins" class="btn-back">← Back to Admins</a>
+      </div>
       
       <!-- Search and Filter Section -->
       <div class="search-filter-container">
@@ -55,7 +59,7 @@
 
         <div class="filter-actions">
           <button type="button" class="btn-clear-filters" onclick="clearFilters()">
-            Clear Filters
+            🔄 Clear Filters
           </button>
         </div>
       </div>
