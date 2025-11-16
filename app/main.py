@@ -1243,3 +1243,83 @@ async def error_test(code: int):
         raise HTTPException(status_code=404, detail="Not Found")
     elif code == 500:
         raise HTTPException(status_code=500, detail="Server Error")
+
+# Add this endpoint before the @app.get("/admin/create-admin-page") route
+
+@app.get("/api/students/approved")
+async def get_approved_students( # type: ignore
+    series_id: Optional[int] = None,
+    department: Optional[str] = None,
+    current_admin: Admin = Depends(get_current_admin)
+) -> dict: # type: ignore
+    """Get approved students (filtered by series/department if specified)"""
+    if current_admin.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admins can create admins")
+    
+    with Session(engine) as session:
+        query = select(Student).where(
+            Student.status == "approved",
+            Student.is_active == True
+        )
+        
+        # Apply filters if provided
+        if series_id:
+            query = query.where(Student.series_id == series_id)
+        
+        if department:
+            query = query.where(Student.department == department)
+        
+        students = session.exec(query).all()
+        
+        # Join with Series table to get series_code
+        result = []
+        for student in students:
+            series = session.get(Series, student.series_id)
+            result.append({ # type: ignore
+                "id": student.id,
+                "name": student.name,
+                "email": student.email,
+                "phone": student.phone,
+                "reg_number": student.reg_number,
+                "department": student.department,
+                "series_id": student.series_id,
+                "series_code": series.series_code if series else "N/A",
+                "series_name": series.name if series else "N/A"
+            })
+        
+        return {"students": result} # type: ignore
+
+@app.get("/api/series-list")
+async def get_series_list(current_admin: Admin = Depends(get_current_admin)) -> dict: # type: ignore
+    """Get list of all series"""
+    if current_admin.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admins can access this")
+    
+    with Session(engine) as session:
+        series = session.exec(select(Series).where(Series.is_active == True)).all()
+        return {
+            "series": [
+                {
+                    "id": s.id,
+                    "series_code": s.series_code,
+                    "name": s.name
+                }
+                for s in series
+            ]
+        } # type: ignore
+
+@app.get("/api/departments-list")
+async def get_departments_list(current_admin: Admin = Depends(get_current_admin)) -> dict: # type: ignore
+    """Get unique list of departments"""
+    if current_admin.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admins can access this")
+    
+    departments = [
+        "Software Engineering",
+        "Information Systems",
+        "Computer Science",
+        "Cyber Security",
+        "Data Science"
+    ]
+    
+    return {"departments": departments} # type: ignore
