@@ -809,10 +809,11 @@ async def manage_admins(request: Request, current_admin: Admin = Depends(get_cur
     with Session(engine) as session:
         admins = session.exec(select(Admin)).all() # type: ignore
 
-    return templates.TemplateResponse("admin/manage_admins.html", { # type: ignore
+    return templates.TemplateResponse("admin/manage_admins.html", {  # type: ignore
         "request": request,
         "admin": current_admin,
-        "current_admin": current_admin  # ← Add this for manage_admins.html
+        "admins": admins,  # ← Add this variable
+        "current_admin": current_admin
     })
 
 @app.get("/admin/create-admin-page")
