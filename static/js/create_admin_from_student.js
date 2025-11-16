@@ -2,6 +2,17 @@
 
 let allStudents = [];
 let selectedStudent = null;
+let generatedPasscode = null;
+
+// Generate passcode function
+function generatePasscode(length = 12) {
+    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let passcode = '';
+    for (let i = 0; i < length; i++) {
+        passcode += characters.charAt(Math.floor(Math.random() * characters.length));
+    }
+    return passcode;
+}
 
 // Load approved students on page load
 async function loadApprovedStudents() {
@@ -28,7 +39,7 @@ async function loadApprovedStudents() {
         const studentsData = await studentsRes.json();
         console.log('Students data:', studentsData);
         
-        // ✅ FIX: Handle the response correctly
+        // Handle the response correctly
         allStudents = studentsData.students || [];
         
         if (!Array.isArray(allStudents)) {
@@ -228,6 +239,10 @@ function escapeHtml(text) {
 function selectStudent(id, name, email, regNumber, department, seriesCode, seriesId) {
     selectedStudent = { id, name, email, regNumber, department, seriesCode, seriesId };
     
+    // Generate unique passcode
+    generatedPasscode = generatePasscode(12);
+    console.log('Generated passcode:', generatedPasscode);
+    
     // Update form fields
     document.getElementById('selected-student-id').value = id;
     document.getElementById('display-name').textContent = name;
@@ -236,10 +251,15 @@ function selectStudent(id, name, email, regNumber, department, seriesCode, serie
     document.getElementById('display-dept').textContent = department;
     document.getElementById('display-series').textContent = seriesCode;
 
+    // Display generated passcode
+    document.getElementById('generated-passcode').textContent = generatedPasscode;
+    document.getElementById('passcode-input').value = generatedPasscode;
+
     // Update summary
     document.getElementById('summary-name').textContent = name;
     document.getElementById('summary-email').textContent = email;
     document.getElementById('summary-series').textContent = seriesCode;
+    document.getElementById('summary-passcode').textContent = generatedPasscode;
 
     // Highlight selected card
     document.querySelectorAll('.student-card').forEach(card => card.classList.remove('selected'));
@@ -256,9 +276,29 @@ function selectStudent(id, name, email, regNumber, department, seriesCode, serie
     }, 100);
 }
 
+// Copy passcode to clipboard
+function copyPasscodeToClipboard() {
+    if (!generatedPasscode) {
+        alert('No passcode generated yet');
+        return;
+    }
+    
+    navigator.clipboard.writeText(generatedPasscode).then(() => {
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => {
+            btn.textContent = originalText;
+        }, 2000);
+    }).catch(() => {
+        alert('Failed to copy passcode. Please try again.');
+    });
+}
+
 // Back to student selection
 function backToStudentSelection() {
     selectedStudent = null;
+    generatedPasscode = null;
     document.getElementById('step-1').style.display = 'block';
     document.getElementById('admin-form').classList.remove('show');
     document.getElementById('admin-form').reset();
