@@ -1280,7 +1280,7 @@ async def get_approved_students( # type: ignore
                 "id": student.id,
                 "name": student.name,
                 "email": student.email,
-                "phone": student.phone,
+                "phone": student.phone or "",
                 "reg_number": student.reg_number,
                 "department": student.department,
                 "series_id": student.series_id,
