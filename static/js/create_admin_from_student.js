@@ -6,30 +6,49 @@ let selectedStudent = null;
 // Load approved students on page load
 async function loadApprovedStudents() {
     try {
+        console.log('Loading approved students...');
+        
         // Load series list
         const seriesRes = await fetch('/api/series-list');
+        if (!seriesRes.ok) throw new Error(`Series API failed: ${seriesRes.status}`);
         const seriesData = await seriesRes.json();
+        console.log('Series data:', seriesData);
         populateSeriesFilter(seriesData.series);
 
         // Load departments list
         const deptRes = await fetch('/api/departments-list');
+        if (!deptRes.ok) throw new Error(`Departments API failed: ${deptRes.status}`);
         const deptData = await deptRes.json();
+        console.log('Departments data:', deptData);
         populateDepartmentFilter(deptData.departments);
 
         // Load approved students
         const studentsRes = await fetch('/api/students/approved');
+        if (!studentsRes.ok) throw new Error(`Students API failed: ${studentsRes.status}`);
         const studentsData = await studentsRes.json();
+        console.log('Students data:', studentsData);
         allStudents = studentsData.students;
-        displayStudents(allStudents);
+        
+        if (allStudents.length === 0) {
+            document.getElementById('student-grid').innerHTML = '<div class="no-data">No approved students found in the system.</div>';
+        } else {
+            displayStudents(allStudents);
+        }
     } catch (error) {
         console.error('Error loading data:', error);
-        document.getElementById('student-grid').innerHTML = '<div class="no-data">Error loading students. Please try again.</div>';
+        document.getElementById('student-grid').innerHTML = `<div class="no-data">Error loading students: ${error.message}</div>`;
     }
 }
 
 // Populate series filter dropdown
 function populateSeriesFilter(series) {
     const select = document.getElementById('series-filter');
+    
+    // Clear existing options except the first one
+    while (select.options.length > 1) {
+        select.remove(1);
+    }
+    
     series.forEach(s => {
         const option = document.createElement('option');
         option.value = s.id;
@@ -43,6 +62,12 @@ function populateSeriesFilter(series) {
 // Populate department filter dropdown
 function populateDepartmentFilter(departments) {
     const select = document.getElementById('department-filter');
+    
+    // Clear existing options except the first one
+    while (select.options.length > 1) {
+        select.remove(1);
+    }
+    
     departments.forEach(dept => {
         const option = document.createElement('option');
         option.value = dept;
@@ -59,23 +84,27 @@ function applyFilters() {
     const seriesId = document.getElementById('series-filter').value;
     const department = document.getElementById('department-filter').value;
 
+    console.log('Applying filters:', { searchTerm, seriesId, department });
+
     const filtered = allStudents.filter(student => {
         const matchesSearch = !searchTerm || 
             student.name.toLowerCase().includes(searchTerm) ||
             student.email.toLowerCase().includes(searchTerm) ||
             student.reg_number.toLowerCase().includes(searchTerm);
 
-        const matchesSeries = !seriesId || student.series_id == seriesId;
+        const matchesSeries = !seriesId || String(student.series_id) === String(seriesId);
         const matchesDept = !department || student.department === department;
 
         return matchesSearch && matchesSeries && matchesDept;
     });
 
+    console.log('Filtered results:', filtered.length);
     displayStudents(filtered);
 }
 
 // Clear all filters
 function clearFilters() {
+    console.log('Clearing filters...');
     document.getElementById('search-input').value = '';
     document.getElementById('series-filter').value = '';
     document.getElementById('department-filter').value = '';
@@ -98,29 +127,29 @@ function displayStudents(students) {
         card.dataset.studentId = student.id;
         card.innerHTML = `
             <div class="card-header">
-                <h4>${student.name}</h4>
+                <h4>${escapeHtml(student.name)}</h4>
                 <span class="badge badge-success">Approved</span>
             </div>
             <div class="card-body">
                 <div class="info-row">
                     <span class="info-label">Email:</span>
-                    <span class="info-value">${student.email}</span>
+                    <span class="info-value">${escapeHtml(student.email)}</span>
                 </div>
                 <div class="info-row">
                     <span class="info-label">Reg #:</span>
-                    <span class="info-value">${student.reg_number}</span>
+                    <span class="info-value">${escapeHtml(student.reg_number)}</span>
                 </div>
                 <div class="info-row">
                     <span class="info-label">Department:</span>
-                    <span class="info-value"><span class="dept-badge">${student.department}</span></span>
+                    <span class="info-value"><span class="dept-badge">${escapeHtml(student.department)}</span></span>
                 </div>
                 <div class="info-row">
                     <span class="info-label">Series:</span>
-                    <span class="info-value"><span class="series-badge">${student.series_code}</span></span>
+                    <span class="info-value"><span class="series-badge">${escapeHtml(student.series_code)}</span></span>
                 </div>
             </div>
             <div class="card-footer">
-                <button type="button" class="btn-select" onclick="selectStudent(${student.id}, '${student.name}', '${student.email}', '${student.reg_number}', '${student.department}', '${student.series_code}', ${student.series_id})">
+                <button type="button" class="btn-select" onclick="selectStudent(${student.id}, '${escapeHtml(student.name)}', '${escapeHtml(student.email)}', '${escapeHtml(student.reg_number)}', '${escapeHtml(student.department)}', '${escapeHtml(student.series_code)}', ${student.series_id})">
                     Select
                 </button>
             </div>
@@ -138,6 +167,18 @@ function displayStudents(students) {
     });
 }
 
+// Escape HTML to prevent XSS
+function escapeHtml(text) {
+    const map = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    };
+    return text.replace(/[&<>"']/g, m => map[m]);
+}
+
 // Select a student
 function selectStudent(id, name, email, regNumber, department, seriesCode, seriesId) {
     selectedStudent = { id, name, email, regNumber, department, seriesCode, seriesId };
@@ -148,7 +189,7 @@ function selectStudent(id, name, email, regNumber, department, seriesCode, serie
     document.getElementById('display-email').textContent = email;
     document.getElementById('display-reg').textContent = regNumber;
     document.getElementById('display-dept').textContent = department;
-    document.getElementById('display-series').textContent = `${seriesCode}`;
+    document.getElementById('display-series').textContent = seriesCode;
 
     // Update summary
     document.getElementById('summary-name').textContent = name;
@@ -247,7 +288,10 @@ function validatePasswordMatch() {
 }
 
 // Add event listener to search input
-document.getElementById('search-input')?.addEventListener('input', applyFilters);
+const searchInput = document.getElementById('search-input');
+if (searchInput) {
+    searchInput.addEventListener('input', applyFilters);
+}
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', loadApprovedStudents);
