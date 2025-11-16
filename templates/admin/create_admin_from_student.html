@@ -142,9 +142,30 @@
           <small>Choose which department this admin will manage within their series.</small>
         </div>
 
-        <!-- Password -->
+        <!-- Generated Passcode Section -->
         <div class="form-group">
-          <label for="admin-password">Set Password *</label>
+          <label>Admin Passcode *</label>
+          <p class="form-description">
+            A unique passcode will be automatically generated for this admin account. This passcode will be used along with their email and password to log in.
+          </p>
+        </div>
+
+        <!-- Passcode Display -->
+        <div class="passcode-display-box">
+          <div class="passcode-label">Generated Passcode:</div>
+          <div class="passcode-showcase">
+            <code id="generated-passcode" class="passcode-code">GENERATING...</code>
+            <button type="button" class="copy-btn" onclick="copyPasscodeToClipboard()" title="Copy passcode">
+              📋 Copy
+            </button>
+          </div>
+          <small>This passcode will be assigned to the new admin account</small>
+          <input type="hidden" id="passcode-input" name="passcode" />
+        </div>
+
+        <!-- Password Section -->
+        <div class="form-group">
+          <label for="admin-password">Set Login Password *</label>
           <div class="password-input-group">
             <input 
               type="password" 
@@ -187,6 +208,7 @@
           <p><strong>Role:</strong> <span id="summary-role"></span></p>
           <p><strong>Series:</strong> <span id="summary-series"></span></p>
           <p id="summary-dept" style="display: none;"><strong>Department:</strong> <span id="summary-dept-value"></span></p>
+          <p><strong>Passcode:</strong> <span id="summary-passcode" class="passcode-badge"></span></p>
           <p><strong>Status:</strong> <span class="badge badge-success">Active</span></p>
         </div>
 
