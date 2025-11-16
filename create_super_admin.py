@@ -1,4 +1,4 @@
-from sqlmodel import create_engine, Session, select
+from sqlmodel import create_engine, Session, select # type: ignore
 from app.models.models import Admin, SQLModel
 from app.config import settings
 from passlib.context import CryptContext
@@ -39,7 +39,7 @@ def create_super_admin():
             name=super_admin_name, # type: ignore
             role="super_admin",
             department=None,
-            series=None,
+            series=None, # type: ignore
             is_active=True
         )
         session.add(super_admin)
