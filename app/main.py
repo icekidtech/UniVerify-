@@ -815,6 +815,17 @@ async def manage_admins(request: Request, current_admin: Admin = Depends(get_cur
         "current_admin": current_admin  # ← Add this for manage_admins.html
     })
 
+@app.get("/admin/create-admin-page")
+async def create_admin_page(request: Request, current_admin: Admin = Depends(get_current_admin)):
+    """Display page to create admin from student (super admin only)"""
+    if current_admin.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admins can create admins")
+    
+    return templates.TemplateResponse("admin/create_admin_from_student.html", { # type: ignore
+        "request": request,
+        "admin": current_admin
+    })
+
 @app.post("/admin/add-admin")
 async def add_admin(
     request: Request,
