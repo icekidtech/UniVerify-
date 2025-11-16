@@ -1406,3 +1406,41 @@ async def create_admin_from_student(
             "message": f"Admin account created successfully for {student.name}!",
             "message_type": "success"
         })
+@app.get("/admin/view-admin/{admin_id}")
+async def view_admin(request: Request, admin_id: int, current_admin: Admin = Depends(get_current_admin)):
+    """View admin details (super admin only)"""
+    if current_admin.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admins can access this page")
+
+    with Session(engine) as session:
+        admin = session.get(Admin, admin_id)
+        if not admin:
+            raise HTTPException(status_code=404, detail="Admin not found")
+
+    return templates.TemplateResponse("admin/admin_detail.html", { # type: ignore
+        "request": request,
+        "admin": admin,
+        "current_admin": current_admin
+    })
+
+@app.post("/admin/regenerate-admin-passcode/{admin_id}")
+async def regenerate_admin_passcode( # type: ignore
+    admin_id: int,
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Regenerate admin passcode"""
+    if current_admin.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    new_passcode = generate_passcode()
+
+    with Session(engine) as session:
+        admin = session.get(Admin, admin_id)
+        if not admin:
+            return {"success": False, "message": "Admin not found"} # type: ignore
+
+        admin.passcode = new_passcode
+        session.add(admin)
+        session.commit()
+
+    return {"success": True, "passcode": new_passcode} # type: ignore
