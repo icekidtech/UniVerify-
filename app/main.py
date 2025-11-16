@@ -503,9 +503,11 @@ async def approve_student(request: Request, student_id: int, current_admin: Admi
         student.approved_by = current_admin.id
 
         audit = AuditLog(
-            admin_id=current_admin.id, # type: ignore
+            admin_id=current_admin.id,  # type: ignore
             action="approve",
-            target_student_id=student.id # type: ignore
+            target_type="student",  # type: ignore
+            target_id=student.id,  # Change from target_student_id # type: ignore
+            details=f"Approved student: {student.name} ({student.reg_number})"  # ✅ Add details
         )
         session.add(audit)
         session.commit()
@@ -528,7 +530,9 @@ async def reject_student(request: Request, student_id: int, current_admin: Admin
         audit = AuditLog(
             admin_id=current_admin.id, # type: ignore
             action="reject",
-            target_student_id=student.id # type: ignore
+            target_type="student",  # Add this
+            target_id=student.id,  # Change from target_student_id # type: ignore
+            details=f"Rejected student: {student.name} ({student.reg_number})"  # ✅ Add details
         )
         session.add(audit)
         session.commit()
