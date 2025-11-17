@@ -20,11 +20,29 @@ import string
 import user_agents  # type: ignore # Add to imports: pip install user-agents
 import httpx # type: ignore
 from io import BytesIO # type: ignore
+from contextlib import asynccontextmanager
+from sqlmodel import SQLModel, create_engine
+from scripts.populate_series import populate_series
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
 
-app = FastAPI(title="UniVerify", debug=True)
+# Initialize engine globally
+db_url = settings.get_database_url()
+engine = create_engine(db_url, echo=False)
+
+@asynccontextmanager
+async def lifespan(app): # type: ignore
+    # Startup: Initialize database
+    print(f"🔌 Initializing database: {db_url.split('@')[0] if '@' in db_url else 'SQLite'}")
+    SQLModel.metadata.create_all(engine)
+    populate_series()
+    print("✅ Database ready")
+    yield
+    # Shutdown: Cleanup if needed
+    print("🛑 Shutting down")
+
+app = FastAPI(title="UniVerify", debug=False, lifespan=lifespan) # type: ignore
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 

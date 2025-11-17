@@ -15,3 +15,7 @@ print("Database ready")
 
 # Export app for Vercel
 handler = app
+
+# For Render deployment (traditional server)
+# No handler needed for Render - just export the app
+__all__ = ["app"]

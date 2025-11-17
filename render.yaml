@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: uni-verify
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 4 -k uvicorn.workers.UvicornWorker app.main:app
+    envVars:
+      - key: DATABASE_URL
+      - key: SECRET_KEY
+      - key: JWT_SECRET_KEY
+      - key: SUPER_ADMIN_EMAIL
+      - key: SUPER_ADMIN_PASSWORD
+      - key: SUPER_ADMIN_NAME
