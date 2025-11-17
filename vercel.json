@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "buildCommand": "pip install -r requirements.txt",
+  "outputDirectory": ".",
+  "framework": "python",
+  "builds": [
+    { "src": "api/index.py", "use": "@vercel/python" }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "api/index.py" }
+  ],
+  "env": {
+    "SECRET_KEY": "@secret_key",
+    "JWT_SECRET_KEY": "@jwt_secret_key",
+    "DATABASE_URL": "@database_url",
+    "SUPER_ADMIN_EMAIL": "@super_admin_email",
+    "SUPER_ADMIN_PASSWORD": "@super_admin_password",
+    "SUPER_ADMIN_NAME": "@super_admin_name"
+  }
+}
