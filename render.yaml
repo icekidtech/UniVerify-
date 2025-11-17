@@ -2,6 +2,7 @@ services:
   - type: web
     name: uni-verify
     runtime: python
+    pythonVersion: 3.10
     plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn -w 4 -k uvicorn.workers.UvicornWorker app.main:app
