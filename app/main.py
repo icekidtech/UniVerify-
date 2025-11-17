@@ -27,7 +27,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 # Database setup
-engine = create_engine(settings.database_url, echo=True)
+engine = create_engine(settings.database_url, echo=True) # type: ignore
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
