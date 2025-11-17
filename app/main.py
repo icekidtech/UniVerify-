@@ -18,6 +18,8 @@ from typing import Optional
 import secrets
 import string
 import user_agents  # type: ignore # Add to imports: pip install user-agents
+import httpx # type: ignore
+from io import BytesIO # type: ignore
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
