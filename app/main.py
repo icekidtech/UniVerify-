@@ -31,13 +31,13 @@ logging.basicConfig(level=logging.DEBUG)
 db_url = settings.get_database_url()
 engine = create_engine(db_url, echo=False)
 
+# Flag to track if DB is initialized
+_db_initialized = False
+
 @asynccontextmanager
 async def lifespan(app): # type: ignore
-    # Startup: Initialize database
-    print(f"🔌 Initializing database: {db_url.split('@')[0] if '@' in db_url else 'SQLite'}")
-    SQLModel.metadata.create_all(engine)
-    populate_series()
-    print("✅ Database ready")
+    # Startup: Do minimal work (NO database calls)
+    print(f"🔌 Database URL configured")
     yield
     # Shutdown: Cleanup if needed
     print("🛑 Shutting down")
@@ -45,6 +45,25 @@ async def lifespan(app): # type: ignore
 app = FastAPI(title="UniVerify", debug=False, lifespan=lifespan) # type: ignore
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
+
+# Add this middleware to initialize DB on first request
+@app.middleware("http")
+async def init_db_middleware(request: Request, call_next): # type: ignore
+    """Initialize database on first request (lazy initialization)"""
+    global _db_initialized
+    
+    if not _db_initialized:
+        try:
+            print("🔌 Initializing database...")
+            SQLModel.metadata.create_all(engine)
+            populate_series()
+            print("✅ Database ready")
+            _db_initialized = True
+        except Exception as e:
+            print(f"⚠️ Database init error (retrying): {str(e)}")
+    
+    response = await call_next(request) # type: ignore
+    return response # type: ignore
 
 # Database setup
 engine = create_engine(settings.database_url, echo=True) # type: ignore
