@@ -21,8 +21,7 @@ import user_agents  # type: ignore # Add to imports: pip install user-agents
 import httpx # type: ignore
 from io import BytesIO # type: ignore
 from contextlib import asynccontextmanager
-from sqlmodel import SQLModel, create_engine
-from scripts.populate_series import populate_series
+from sqlmodel import create_engine
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -45,28 +44,6 @@ async def lifespan(app): # type: ignore
 app = FastAPI(title="UniVerify", debug=False, lifespan=lifespan) # type: ignore
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
-
-# Add this middleware to initialize DB on first request
-@app.middleware("http")
-async def init_db_middleware(request: Request, call_next): # type: ignore
-    """Initialize database on first request (lazy initialization)"""
-    global _db_initialized
-    
-    if not _db_initialized:
-        try:
-            print("🔌 Initializing database...")
-            SQLModel.metadata.create_all(engine)
-            populate_series()
-            print("✅ Database ready")
-            _db_initialized = True
-        except Exception as e:
-            print(f"⚠️ Database init error (retrying): {str(e)}")
-    
-    response = await call_next(request) # type: ignore
-    return response # type: ignore
-
-# Database setup
-engine = create_engine(settings.database_url, echo=True) # type: ignore
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
