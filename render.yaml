@@ -8,8 +8,14 @@ services:
     startCommand: gunicorn -w 4 -k uvicorn.workers.UvicornWorker app.main:app
     envVars:
       - key: DATABASE_URL
+        value: ${DATABASE_URL}  # Reference Render secret
       - key: SECRET_KEY
+        value: ${SECRET_KEY}  # Reference Render secret
       - key: JWT_SECRET_KEY
+        value: ${JWT_SECRET_KEY}  # Reference Render secret
       - key: SUPER_ADMIN_EMAIL
+        value: ${SUPER_ADMIN_EMAIL}  # Reference Render secret
       - key: SUPER_ADMIN_PASSWORD
+        value: ${SUPER_ADMIN_PASSWORD}  # Reference Render secret
       - key: SUPER_ADMIN_NAME
+        value: ${SUPER_ADMIN_NAME}  # Reference Render secret
