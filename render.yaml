@@ -4,7 +4,7 @@ services:
     runtime: python
     pythonVersion: 3.13
     plan: free
-    buildCommand: pip install -r requirements.txt && python create_super_admin.py
+    buildCommand: pip install -r requirements.txt && python
     startCommand: gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 30 --bind 0.0.0.0:10000 app.main:app
     envVars:
       - key: DATABASE_URL

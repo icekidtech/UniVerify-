@@ -1474,13 +1474,17 @@ async def regenerate_admin_passcode( # type: ignore
 # Add this BEFORE other routes (after your imports and app initialization)
 
 @app.post("/admin/setup")
-async def setup_admin(password: str = Form(...)): # type: ignore
-    """One-time admin setup endpoint - DELETE AFTER USE"""
-    # Security: Only allow if no admin exists yet
+async def setup_create_admin(password: str = Form(...)): # type: ignore
+    """One-time admin creation endpoint - DELETE AFTER USE"""
+    
+    # Security: Only allow if no admin exists
     with Session(engine) as session:
-        existing = session.exec(select(Admin)).first()
-        if existing:
-            raise HTTPException(status_code=403, detail="Admin already exists")
+        existing_admin = session.exec(select(Admin)).first()
+        if existing_admin:
+            return {
+                "success": False,
+                "error": "Admin already exists. This endpoint is no longer needed."
+            } # type: ignore
         
         try:
             admin = Admin(
@@ -1492,6 +1496,13 @@ async def setup_admin(password: str = Form(...)): # type: ignore
             )
             session.add(admin)
             session.commit()
-            return {"success": True, "message": "Admin created"} # type: ignore
+            session.refresh(admin)
+            
+            return {
+                "success": True,
+                "message": "Super admin created successfully!",
+                "admin_id": admin.id,
+                "email": admin.email
+            } # type: ignore
         except Exception as e:
-            raise HTTPException(status_code=500, detail=str(e))
+            return {"success": False, "error": str(e)} # type: ignore
