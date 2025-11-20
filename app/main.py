@@ -1474,43 +1474,28 @@ async def regenerate_admin_passcode( # type: ignore
 
     return {"success": True, "passcode": new_passcode} # type: ignore
 
-# Add this endpoint after your other routes (before error handlers)
 
-@app.post("/setup/create-admin")
-async def setup_create_admin( # type: ignore
-    email: str = Form(...),
-    password: str = Form(...),
-    name: str = Form(...)
-):
-    """Temporary endpoint to create super admin - DELETE AFTER USE"""
-    try:
-        with Session(engine) as session:
-            # Check if admin already exists
-            existing_admin = session.exec(
-                select(Admin).where(Admin.email == email)
-            ).first()
-            
-            if existing_admin:
-                return {"error": "Admin already exists"}
-            
-            # Create new admin
-            hashed_password = hash_password(password)
-            new_admin = Admin(
-                email=email,
-                name=name,
-                password_hash=hashed_password,
+# Add this BEFORE other routes (after your imports and app initialization)
+
+@app.post("/admin/setup")
+async def setup_admin(password: str = Form(...)): # type: ignore
+    """One-time admin setup endpoint - DELETE AFTER USE"""
+    # Security: Only allow if no admin exists yet
+    with Session(engine) as session:
+        existing = session.exec(select(Admin)).first()
+        if existing:
+            raise HTTPException(status_code=403, detail="Admin already exists")
+        
+        try:
+            admin = Admin(
+                email=settings.super_admin_email, # type: ignore
+                name=settings.super_admin_name, # type: ignore
+                password_hash=hash_password(password),
                 role="super_admin",
                 is_active=True
             )
-            
-            session.add(new_admin)
+            session.add(admin)
             session.commit()
-            session.refresh(new_admin)
-            
-            return {
-                "success": True,
-                "message": "Super admin created successfully",
-                "admin_id": new_admin.id
-            } # type: ignore
-    except Exception as e:
-        return {"error": str(e)}
+            return {"success": True, "message": "Admin created"} # type: ignore
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
