@@ -1,29 +1,35 @@
 from pydantic_settings import BaseSettings
+from dotenv import load_dotenv
+import os
+
+# CRITICAL: Load .env file explicitly
+load_dotenv()
 
 class Settings(BaseSettings):
     # Allow direct DATABASE_URL or build from components
-    database_url: str | None = None
+    database_url: str | None = os.getenv("DATABASE_URL")
     
-    user: str = ""
-    password: str = ""
-    host: str = ""
-    port: int = 5432
-    dbname: str = ""
-    secret_key: str
-    jwt_secret_key: str
+    user: str = os.getenv("user", "")
+    password: str = os.getenv("password", "")
+    host: str = os.getenv("host", "")
+    port: int = int(os.getenv("port", "5432"))
+    dbname: str = os.getenv("dbname", "")
+    
+    secret_key: str = os.getenv("SECRET_KEY", "")
+    jwt_secret_key: str = os.getenv("JWT_SECRET_KEY", "")
     
     # Supabase/PostgreSQL optional fields
-    direct_url: str | None = None
-    supabase_url: str | None = None
-    supabase_anon_key: str | None = None
-    supabase_service_role_key: str | None = None
+    direct_url: str | None = os.getenv("DIRECT_URL")
+    supabase_url: str | None = os.getenv("SUPABASE_URL")
+    supabase_anon_key: str | None = os.getenv("SUPABASE_ANON_KEY")
+    supabase_service_role_key: str | None = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
     
-    # Super admin initialization fields
-    super_admin_email: str | None = None
-    super_admin_password: str | None = None
-    super_admin_name: str | None = None
+    # Super admin initialization fields - READ FROM ENV
+    super_admin_email: str | None = os.getenv("SUPER_ADMIN_EMAIL")
+    super_admin_password: str | None = os.getenv("SUPER_ADMIN_PASSWORD")
+    super_admin_name: str | None = os.getenv("SUPER_ADMIN_NAME")
     
-    def get_database_url(self) -> str:
+    def get_database_url(self) -> str: # type: ignore
         """Get DATABASE_URL with priority: env var > built from components > SQLite fallback"""
         # 1. Use direct DATABASE_URL if provided
         if self.database_url:
@@ -34,11 +40,17 @@ class Settings(BaseSettings):
             return f"postgresql://{self.user}:{self.password}@{self.host}:{self.port}/{self.dbname}"
         
         # 3. Fallback to SQLite for development
-        return "sqlite:///./univerify.db"
+        #return "sqlite:///./univerify.db"
     
     class Config:
         env_file = ".env"
-        extra = "forbid"
         case_sensitive = False
 
-settings = Settings()  # type: ignore
+# Create global settings instance
+settings = Settings()
+
+# Debug output (remove after testing)
+print(f"Settings Loaded:")
+print(f"SUPER_ADMIN_EMAIL: {settings.super_admin_email}")
+print(f"SUPER_ADMIN_NAME: {settings.super_admin_name}")
+print(f"DATABASE_URL: {'✓' if settings.database_url else '✗'}")
