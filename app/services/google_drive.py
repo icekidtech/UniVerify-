@@ -5,6 +5,9 @@ import os
 import io
 from typing import Optional
 
+def MediaIoBaseUpload(stream, mimetype=None, resumable=False):
+    raise NotImplementedError
+
 class GoogleDriveService:
     def __init__(self):
         """Initialize Google Drive service with service account credentials"""
@@ -102,8 +105,10 @@ class GoogleDriveService:
                 'parents': [parent]
             }
             
-            media = MediaFileUpload(
-                io.BytesIO(file_bytes),
+            # USE MediaIoBaseUpload INSTEAD OF MediaFileUpload FOR BYTES
+            file_stream = io.BytesIO(file_bytes)
+            media = MediaIoBaseUpload(
+                file_stream,
                 mimetype='image/jpeg',
                 resumable=True
             )
@@ -123,6 +128,7 @@ class GoogleDriveService:
             ).execute()
             
             drive_link = f"https://drive.google.com/file/d/{file_id}/view"
+            print(f"Uploaded: {file_name} → {drive_link}")
             return drive_link
         except Exception as e:
             print(f"❌ Error uploading file bytes: {str(e)}")
