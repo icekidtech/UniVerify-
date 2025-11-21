@@ -1477,19 +1477,29 @@ async def regenerate_admin_passcode( # type: ignore
 async def setup_create_admin(password: str = Form(...)): # type: ignore
     """One-time admin creation endpoint - DELETE AFTER USE"""
     
-    # Security: Only allow if no admin exists
+    # Verify env vars are loaded
+    email = settings.super_admin_email
+    name = settings.super_admin_name
+    
+    if not email or not name:
+        return {
+            "success": False,
+            "error": f"Missing config: email={email}, name={name}"
+        } # type: ignore
+    
     with Session(engine) as session:
+        # Check if any admin exists
         existing_admin = session.exec(select(Admin)).first()
         if existing_admin:
             return {
                 "success": False,
-                "error": "Admin already exists. This endpoint is no longer needed."
+                "error": "Admin already exists"
             } # type: ignore
         
         try:
             admin = Admin(
-                email=settings.super_admin_email, # type: ignore
-                name=settings.super_admin_name, # type: ignore
+                email=email,
+                name=name,
                 password_hash=hash_password(password),
                 role="super_admin",
                 is_active=True
@@ -1502,7 +1512,8 @@ async def setup_create_admin(password: str = Form(...)): # type: ignore
                 "success": True,
                 "message": "Super admin created successfully!",
                 "admin_id": admin.id,
-                "email": admin.email
+                "email": email,
+                "name": name
             } # type: ignore
         except Exception as e:
             return {"success": False, "error": str(e)} # type: ignore
