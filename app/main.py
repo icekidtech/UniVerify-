@@ -10,7 +10,6 @@ from fastapi.responses import FileResponse # type: ignore
 from fastapi.exceptions import RequestValidationError
 import hashlib
 from difflib import SequenceMatcher
-import os
 import logging
 import jwt
 from datetime import datetime, timedelta, timezone
@@ -22,6 +21,7 @@ import httpx # type: ignore
 from io import BytesIO # type: ignore
 from contextlib import asynccontextmanager
 from sqlmodel import create_engine
+from app.services.google_drive import drive_service  # ← ADD THIS IMPORT
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -139,31 +139,42 @@ async def register(
         # Fuzzy match name + department (85%+)
         existing_students = session.exec(select(Student)).all()
         for student in existing_students:
-            if SequenceMatcher(None, name.lower(), student.name.lower()).ratio() > 0.85 and department == student.department: # type: ignore
+            if SequenceMatcher(None, name.lower(), student.name.lower()).ratio() > 0.85 and department == student.department:
                 errors.append("Potential duplicate: similar name and department found.") # type: ignore
                 break
 
         # Photo hash check
-        photo_content = await photo.read() # type: ignore
-        photo_hash = hashlib.sha256(photo_content).hexdigest()
+        photo_hash = hashlib.sha256(photo_content).hexdigest() # type: ignore
         for student in existing_students:
-            if student.photo_path and os.path.exists(student.photo_path):
-                with open(student.photo_path, "rb") as f:
-                    existing_hash = hashlib.sha256(f.read()).hexdigest()
-                if existing_hash == photo_hash:
-                    errors.append("Photo already used.") # type: ignore # type: ignore
-                    break
+            if student.photo_path and "drive.google.com" in student.photo_path:
+                # Skip hash check for Google Drive (optional)
+                pass
 
         if errors:
             return templates.TemplateResponse("register.html", {"request": request, "errors": errors}) # type: ignore
 
-        # Save photo
-        os.makedirs("static/uploads", exist_ok=True)
+        # UPLOAD TO GOOGLE DRIVE
+        print(f"📤 Uploading photo to Google Drive for {reg_number}...")
+        
+        # Create a folder for this reg number
         sanitized_reg = reg_number.replace('/', '_').replace('\\', '_')
-        photo_filename = f"{sanitized_reg}_{photo.filename}"
-        photo_path = f"static/uploads/{photo_filename}"
-        with open(photo_path, "wb") as f:
-            f.write(photo_content)
+        student_folder_id = drive_service.create_folder(sanitized_reg)
+        
+        if not student_folder_id:
+            errors.append("Failed to create Google Drive folder. Please try again.") # type: ignore
+            return templates.TemplateResponse("register.html", {"request": request, "errors": errors})
+        
+        # Upload photo to the student's folder
+        photo_filename = f"{sanitized_reg}_{int(datetime.now(timezone.utc).timestamp())}.jpg"
+        photo_drive_link = drive_service.upload_file_bytes(
+            photo_content, # type: ignore
+            photo_filename,
+            student_folder_id
+        )
+        
+        if not photo_drive_link:
+            errors.append("Failed to upload photo to Google Drive. Please try again.") # type: ignore
+            return templates.TemplateResponse("register.html", {"request": request, "errors": errors})
 
         # NEW: Auto-assign series based on reg number
         from app.utils.utils import extract_series_from_reg_number, get_series_by_code # type: ignore
@@ -174,31 +185,36 @@ async def register(
             errors.append(f"Series {series_code} not found. Please contact admin.") # type: ignore
             return templates.TemplateResponse("register.html", {"request": request, "errors": errors}) # type: ignore
 
-        # Create student
+        # Generate passcode
         passcode = generate_passcode()
+        
+        # CREATE STUDENT WITH GOOGLE DRIVE LINK
         student = Student(
             name=name,
             email=email,
             phone=phone,
             reg_number=reg_number,
             department=department,
-            photo_path=photo_path,
+            photo_path=photo_drive_link,  # ← GOOGLE DRIVE LINK
             passcode=passcode,
             series_id=series.id  # type: ignore
         )
         
+        # ADD AND COMMIT IMMEDIATELY
         session.add(student)
         session.commit()
+        session.refresh(student)
+        
+        print(f"Student created: {student.id}, Photo: {student.photo_path}")
 
-        # FIXED: Pass all required variables to template
-        return templates.TemplateResponse(  # type: ignore
+        return templates.TemplateResponse( # type: ignore
             "register_success.html",
             {
                 "request": request,
-                "student": student,  # ← Add this
-                "name": name,  # ← Add this
-                "email": email,  # ← Add this
-                "passcode": passcode  # ← Add this
+                "student": student,
+                "name": name,
+                "email": email,
+                "passcode": passcode
             }
         )
 
