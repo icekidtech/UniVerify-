@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "univerify-478905",
+  "private_key_id": "c391e8e11a9f3c9dab7b93a3c98e12b9b54dd5db",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCWr/E6TA6UeKsH\n18MXnYXdXB7kgGLlh2wE+vauKvppPXP4CaRYx707oW88uLPuvE6Y1D/6Rd+hU+I7\nU71grPGqF7b+HTWV/FKiZ0IOByVTfsHNn9Wpa5tDDweXy9zFUSmZl5GYn/Nn8S1d\n3aQak3djxV45tjL2LHdJujTIPSdQIoEpCvuRoND7V1CY9rpg2ML+15Kk9+g86+xv\nxAiKB0kG7JYkbVBlYo21wjResWt/q9P6Sa6MMCN/jB8JcTHFQy/4OcGEgaV4ciIi\nNHhU8bRExF7pH9Cfq2AHQGQ9HR+X97TQsNyk8VXXjIuceDA0VY8ji5g4N7sz/DCN\namVYZywnAgMBAAECggEAATe6w09wbrkeG+bqdK5l/oi+cMPfO+uaokLehQz9ddkO\nFUFx5CXF3OcZEJ/ArhU0Rv5Jst2nSPtC8/SUezHqlToYohHdjpcgM9L4MOGhGf06\no7OLwaq7WBD704Yz0OrIlnn0rnJC2hXHQBLvPvSIhA3ipqS9exYw5vxr0/jQ8IM6\nF3Xxy8bbY8Q20hGiFB8jYWwTBYCyidzdEelgO271vDqCjWOEeoln6NVZVbr5w046\nJ/nx+x3AwPvaynAK9rjroH0bZyjdXMWcAqUQ1TrhmF+2ckFxeBCx3SvAKHy83vkO\nxp6FNE1GW/uELGQ8/zg06fLSyk74BIvVnyT0qK2wwQKBgQDMlguib6mpx7phYbi6\nFq8M32YrQjjJ/JvIvBFj+AcInuXbP+ve/L66HMBms0SdVZltWIa7MvqLiCch4gdh\n9U30uyrEJhu+Yjuc1lSorZdmVUbem/KhFUEX/HR4D+/ucmIrgv2/vui8/k0K41V9\nMr692J9DEQ7EWMeZC3A7hBvhewKBgQC8jlbo7dTAncMgxVS+3IX9AYsZSDMcPYIn\nYz2YMPD95fll3bRb65iW9l5Wn0l5JW+qA4yjj3oagrOZb4SXLTXWA3ic8yad+0D4\naYRqAAv77U+qqUQib9i4cgpQN/U8gE0mdnNkPDshIpbSv+Wzp62RmrY5Jk9Ir5Q4\nfBdC8t5SRQKBgDKkpeak24vinBmFFjRCbzyxhFoK/4HInUuYenmTqTISG3YloZ7G\nU/RAL8R8dey4hs1Rj7CBUxH9NyqlCAzQq2Z8en6prE55hKYzTCuhJQw46d0rH2mO\nmFl2reIWl98fw3tf5q5zdKtsC+g5FC10xVC7cdkpPM2P6IDTGwowjrJHAoGARTv+\nrYimlhNXkrDibTKMAFqQuLfKDJSJNe06sKdH1fKboMvHbfkUDlpoSWYzlEgquEKV\nYXlNXG6hg7Vu+hOfsPWVVAv0Ig4fzRbxh/p8bAS3O/LrEbn/2boGD258nbp+maDk\nvelfzMrmlnvf3Be1o8ErJ9DpS8cspZDq+aoz+AECgYEAm3dLrrhmyENomjvP8zdf\nbZNDxd4T1bRq2zjooGsPuNzNj8Rm87iLKIRHd1p3Sf4y3YDox8ipyiYJ+WII1XCJ\npoJ+x72NDqRP6AeEdThdJRHUoqBgt3AdebyLTv/26DsU0ehY9WJ+oqtmWbYE1u1u\ndBMTcwm749Op+x1Jrpxbujo=\n-----END PRIVATE KEY-----\n",
+  "client_email": "univerify-service@univerify-478905.iam.gserviceaccount.com",
+  "client_id": "107329336924322659732",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/univerify-service%40univerify-478905.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
