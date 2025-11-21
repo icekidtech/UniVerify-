@@ -116,8 +116,13 @@ async def register(
         errors.append("Invalid department.") # type: ignore
     if not photo.filename or not photo.filename.lower().endswith(('.png', '.jpg', '.jpeg')):
         errors.append("Photo must be PNG or JPEG.") # type: ignore
-    if photo.size and photo.size > 2 * 1024 * 1024:
+    
+    # ✅ READ PHOTO CONTENT FROM UPLOAD
+    photo_content = await photo.read()
+    
+    if len(photo_content) > 2 * 1024 * 1024:
         errors.append("Photo size must be less than 2MB.") # type: ignore
+    
     if not phone or len(phone.replace('+', '').replace(' ', '')) < 10:
         errors.append("Phone number must be valid.") # type: ignore
 
