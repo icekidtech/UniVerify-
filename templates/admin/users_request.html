@@ -31,7 +31,15 @@
                 <td>{{ student.reg_number }}</td>
                 <td>{{ student.department }}</td>
                 <td>{{ student.phone }}</td>
-                <td><a href="/{{ student.photo_path }}" target="_blank" class="btn btn-sm btn-info">View</a></td>
+                <td>
+                    {% if student.photo_path %}
+                        <a href="{{ student.photo_path }}" target="_blank" class="btn btn-sm btn-info">
+                            View Photo
+                        </a>
+                    {% else %}
+                        <span class="text-muted">No photo</span>
+                    {% endif %}
+                </td>
                 <td>
                     <form style="display: inline;" action="/admin/approve/{{ student.id }}" method="post">
                         <button type="submit" class="btn btn-sm btn-success action-confirm">Approve</button>
