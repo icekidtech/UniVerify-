@@ -105,6 +105,9 @@ async def register(
 ):
     """Register student with auto-series assignment"""
     errors = []
+    
+    # NORMALIZE: Convert reg_number to uppercase
+    reg_number = reg_number.upper().strip()
 
     # Basic validations
     if not email.endswith("@gmail.com"):
@@ -210,6 +213,9 @@ async def login(
     reg_number: str = Form(...),
     passcode: str = Form(...),
 ):
+    # NORMALIZE: Convert reg_number to uppercase
+    reg_number = reg_number.upper().strip()
+    
     with Session(engine) as session:
         student = session.exec(select(Student).where(
             Student.email == email,
