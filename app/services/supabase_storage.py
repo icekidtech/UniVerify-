@@ -14,9 +14,17 @@ class SupabaseStorageService:
                 self.client: Optional[Client] = None
                 return
             
+            # ✅ Use only required parameters
             self.client = create_client(supabase_url, supabase_key)
             self.bucket_name = "student-photos"
             print("✅ Supabase Storage service initialized")
+        except TypeError as e:
+            if "proxy" in str(e):
+                print("⚠️ Supabase version incompatibility - upgrade with: pip install --upgrade supabase")
+                self.client = None
+            else:
+                print(f"❌ Supabase init failed: {str(e)}")
+                self.client = None
         except Exception as e:
             print(f"❌ Supabase init failed: {str(e)}")
             self.client = None
