@@ -38,10 +38,10 @@ class SupabaseStorageService:
             file_path = f"{sanitized_reg}/{file_name}"
             
             # Upload to Supabase
-            response = self.client.storage.from_(self.bucket_name).upload(
+            response = self.client.storage.from_(self.bucket_name).upload( # type: ignore
                 file_path,
                 file_bytes,
-                {"contentType": "image/jpeg"}
+                {"contentType": "image/jpeg"} # type: ignore
             )
             
             # Get public URL
