@@ -13,28 +13,21 @@ class SupabaseStorageService:
             supabase_key = os.getenv("SUPABASE_ANON_KEY")
             
             if not supabase_url or not supabase_key:
-                print("❌ Missing Supabase credentials")
+                print("❌ Missing Supabase credentials in environment")
+                print(f"   SUPABASE_URL: {supabase_url}")
+                print(f"   SUPABASE_ANON_KEY: {'set' if supabase_key else 'not set'}")
                 self.client: Optional[Client] = None
                 return
             
-            # ✅ Use only required parameters
+            # ✅ Create client - simplest form
             self.client = create_client(supabase_url, supabase_key)
             self.bucket_name = "student-photos"
             print("✅ Supabase Storage service initialized successfully")
             print(f"   Bucket: {self.bucket_name}")
-            print(f"   URL: {supabase_url}")
-        except TypeError as e:
-            if "proxy" in str(e):
-                print("⚠️ Supabase version incompatibility detected")
-                logger.error(f"Proxy argument error: {str(e)}")
-                self.client = None
-            else:
-                print(f"❌ Supabase init failed: {str(e)}")
-                logger.error(f"Type error: {str(e)}")
-                self.client = None
+            
         except Exception as e:
-            print(f"❌ Supabase init failed: {str(e)}")
-            logger.error(f"Initialization error: {str(e)}")
+            print(f"❌ Supabase initialization error: {type(e).__name__}: {str(e)}")
+            logger.error(f"Supabase init failed: {str(e)}", exc_info=True)
             self.client = None
     
     def upload_photo(
@@ -45,7 +38,7 @@ class SupabaseStorageService:
     ) -> Optional[str]:
         """Upload photo to Supabase Storage and return public URL"""
         if not self.client:
-            print("❌ Supabase client not initialized")
+            print("❌ Supabase client not initialized - cannot upload")
             return None
         
         try:
@@ -64,17 +57,16 @@ class SupabaseStorageService:
                 {"contentType": "image/jpeg"} # type: ignore
             )
             
-            print(f"✅ Upload response: {response}")
+            print(f"✅ Upload successful: {response}")
             
             # Get public URL
             public_url = self.client.storage.from_(self.bucket_name).get_public_url(file_path)
-            
-            print(f"✅ Photo uploaded to Supabase: {file_path}")
-            print(f"   Public URL: {public_url}")
+            print(f"✅ Public URL: {public_url}")
             
             return public_url
+            
         except Exception as e:
-            print(f"❌ Error uploading to Supabase: {str(e)}")
+            print(f"❌ Upload failed: {type(e).__name__}: {str(e)}")
             logger.error(f"Upload error: {str(e)}", exc_info=True)
             return None
 
