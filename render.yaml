@@ -19,7 +19,7 @@ services:
         value: ${SUPER_ADMIN_PASSWORD}
       - key: SUPER_ADMIN_NAME
         value: ${SUPER_ADMIN_NAME}
-      - key: GOOGLE_DRIVE_FOLDER_ID
-        value: ${GOOGLE_DRIVE_FOLDER_ID}
-      - key: GOOGLE_DRIVE_CREDENTIALS_JSON
-        value: ${GOOGLE_DRIVE_CREDENTIALS_JSON}
+      - key: SUPABASE_URL
+        value: ${SUPABASE_URL}
+      - key: SUPABASE_ANON_KEY
+        value: ${SUPABASE_ANON_KEY}
