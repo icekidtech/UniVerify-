@@ -1,26 +1,40 @@
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build # type: ignore
-from googleapiclient.http import MediaFileUpload # type: ignore
+from googleapiclient.http import MediaFileUpload, MediaIoBaseUpload # type: ignore
 import os
 import io
+import json
+import base64
 from typing import Optional
-
-def MediaIoBaseUpload(stream, mimetype=None, resumable=False):
-    raise NotImplementedError
 
 class GoogleDriveService:
     def __init__(self):
         """Initialize Google Drive service with service account credentials"""
-        # Path to your service account JSON file
-        self.credentials_path = os.getenv("GOOGLE_DRIVE_CREDENTIALS_PATH", "credentials.json")
-        
         try:
-            self.credentials = Credentials.from_service_account_file( # type: ignore
-                self.credentials_path,
-                scopes=['https://www.googleapis.com/auth/drive.file']
-            )
+            # Try environment variable first (Render production)
+            creds_json_b64 = os.getenv("GOOGLE_DRIVE_CREDENTIALS_JSON")
+            
+            if creds_json_b64:
+                # Decode base64
+                creds_json = base64.b64decode(creds_json_b64).decode('utf-8')
+                creds_dict = json.loads(creds_json)
+                self.credentials = Credentials.from_service_account_info( # type: ignore
+                    creds_dict,
+                    scopes=['https://www.googleapis.com/auth/drive.file']
+                )
+                print("✅ Using credentials from environment variable")
+            else:
+                # Fall back to file (local development)
+                creds_file = os.getenv("GOOGLE_DRIVE_CREDENTIALS_PATH", "univerify-478905-c391e8e11a9f.json")
+                self.credentials = Credentials.from_service_account_file( # type: ignore
+                    creds_file,
+                    scopes=['https://www.googleapis.com/auth/drive.file']
+                )
+                print(f"✅ Using credentials from file: {creds_file}")
+            
             self.service = build('drive', 'v3', credentials=self.credentials) # type: ignore
-            self.root_folder_id = os.getenv("GOOGLE_DRIVE_FOLDER_ID")  # UniVerify main folder
+            self.root_folder_id = os.getenv("GOOGLE_DRIVE_FOLDER_ID")
+            print(f"✅ Google Drive service initialized")
         except Exception as e:
             print(f"❌ Google Drive init failed: {str(e)}")
             self.service = None

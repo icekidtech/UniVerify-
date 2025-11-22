@@ -4,18 +4,22 @@ services:
     runtime: python
     pythonVersion: 3.13
     plan: free
-    buildCommand: pip install -r requirements.txt && python
+    buildCommand: pip install -r requirements.txt
     startCommand: gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 30 --bind 0.0.0.0:10000 app.main:app
     envVars:
       - key: DATABASE_URL
-        value: ${DATABASE_URL}  # Reference Render secret
+        value: ${DATABASE_URL}
       - key: SECRET_KEY
-        value: ${SECRET_KEY}  # Reference Render secret
+        value: ${SECRET_KEY}
       - key: JWT_SECRET_KEY
-        value: ${JWT_SECRET_KEY}  # Reference Render secret
+        value: ${JWT_SECRET_KEY}
       - key: SUPER_ADMIN_EMAIL
-        value: ${SUPER_ADMIN_EMAIL}  # Reference Render secret
+        value: ${SUPER_ADMIN_EMAIL}
       - key: SUPER_ADMIN_PASSWORD
-        value: ${SUPER_ADMIN_PASSWORD}  # Reference Render secret
+        value: ${SUPER_ADMIN_PASSWORD}
       - key: SUPER_ADMIN_NAME
-        value: ${SUPER_ADMIN_NAME}  # Reference Render secret
+        value: ${SUPER_ADMIN_NAME}
+      - key: GOOGLE_DRIVE_FOLDER_ID
+        value: ${GOOGLE_DRIVE_FOLDER_ID}
+      - key: GOOGLE_DRIVE_CREDENTIALS_JSON
+        value: ${GOOGLE_DRIVE_CREDENTIALS_JSON}
