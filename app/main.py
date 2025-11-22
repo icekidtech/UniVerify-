@@ -21,7 +21,7 @@ import httpx # type: ignore
 from io import BytesIO # type: ignore
 from contextlib import asynccontextmanager
 from sqlmodel import create_engine
-from app.services.google_drive import drive_service  # ← ADD THIS IMPORT
+from app.services.supabase_storage import supabase_storage  # ← NEW
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -103,7 +103,7 @@ async def register(
     department: str = Form(...),
     photo: UploadFile = File(...),
 ):
-    """Register student with auto-series assignment"""
+    """Register student with photo storage to Supabase"""
     errors = []
     
     # NORMALIZE: Convert reg_number to uppercase
@@ -117,7 +117,7 @@ async def register(
     if not photo.filename or not photo.filename.lower().endswith(('.png', '.jpg', '.jpeg')):
         errors.append("Photo must be PNG or JPEG.") # type: ignore
     
-    # ✅ READ PHOTO CONTENT FROM UPLOAD
+    # ✅ READ PHOTO CONTENT
     photo_content = await photo.read()
     
     if len(photo_content) > 2 * 1024 * 1024:
@@ -158,33 +158,27 @@ async def register(
         if errors:
             return templates.TemplateResponse("register.html", {"request": request, "errors": errors}) # type: ignore
 
-        # UPLOAD TO GOOGLE DRIVE
-        print(f"📤 Uploading photo to Google Drive for {reg_number}...")
+        # ✅ UPLOAD TO SUPABASE STORAGE
+        print(f"📤 Uploading photo to Supabase for {reg_number}...")
         
-        # Create a folder for this reg number
         sanitized_reg = reg_number.replace('/', '_').replace('\\', '_')
-        student_folder_id = drive_service.create_folder(sanitized_reg)
+        file_ext = photo.filename.split('.')[-1].lower() # type: ignore
+        photo_filename = f"{sanitized_reg}_{int(datetime.now(timezone.utc).timestamp())}.{file_ext}"
         
-        if not student_folder_id:
-            errors.append("Failed to create Google Drive folder. Please try again.") # type: ignore
-            return templates.TemplateResponse("register.html", {"request": request, "errors": errors})
-        
-        # Upload photo to the student's folder
-        photo_filename = f"{sanitized_reg}_{int(datetime.now(timezone.utc).timestamp())}.jpg"
-        photo_drive_link = drive_service.upload_file_bytes(
-            photo_content, # type: ignore
+        photo_url = supabase_storage.upload_photo(
+            photo_content,
             photo_filename,
-            student_folder_id
+            reg_number
         )
         
-        if not photo_drive_link:
-            errors.append("Failed to upload photo to Google Drive. Please try again.") # type: ignore
-            return templates.TemplateResponse("register.html", {"request": request, "errors": errors})
+        if not photo_url:
+            errors.append("Failed to upload photo to Supabase. Please try again.") # type: ignore
+            return templates.TemplateResponse("register.html", {"request": request, "errors": errors}) # type: ignore
 
-        # NEW: Auto-assign series based on reg number
-        from app.utils.utils import extract_series_from_reg_number, get_series_by_code # type: ignore
-        series_code = extract_series_from_reg_number(reg_number) # type: ignore
-        series = get_series_by_code(session, series_code) # type: ignore
+        # Auto-assign series
+        from app.utils.utils import extract_series_from_reg_number, get_series_by_code
+        series_code = extract_series_from_reg_number(reg_number)
+        series = get_series_by_code(session, series_code)
         
         if not series:
             errors.append(f"Series {series_code} not found. Please contact admin.") # type: ignore
@@ -193,14 +187,14 @@ async def register(
         # Generate passcode
         passcode = generate_passcode()
         
-        # CREATE STUDENT WITH GOOGLE DRIVE LINK
+        # ✅ CREATE STUDENT WITH SUPABASE URL
         student = Student(
             name=name,
             email=email,
             phone=phone,
             reg_number=reg_number,
             department=department,
-            photo_path=photo_drive_link,  # ← GOOGLE DRIVE LINK
+            photo_path=photo_url,  # ← SUPABASE STORAGE URL
             passcode=passcode,
             series_id=series.id  # type: ignore
         )

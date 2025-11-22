@@ -19,3 +19,4 @@ google-auth-oauthlib==1.0.0
 google-auth-httplib2==0.2.0
 google-api-python-client==1.12.5
 setuptools==75.1.0
+supabase==2.4.0
