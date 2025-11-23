@@ -28,9 +28,22 @@
             <strong>⚠️ Important: Save Your Passcode</strong>
           </div>
           
+          <!-- ✅ EMAIL SENT NOTIFICATION -->
+          {% if email_sent %}
+            <div style="background-color: #d4edda; border: 1px solid #28a745; color: #155724; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+              <p><strong>✓ Welcome email sent!</strong></p>
+              <p>We've sent a welcome message to <strong>{{ email }}</strong> with your passcode. Please check your email.</p>
+            </div>
+          {% else %}
+            <div style="background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+              <p><strong>⚠️ Email delivery delayed</strong></p>
+              <p>We couldn't send the welcome email immediately, but you can still use the passcode below to log in.</p>
+            </div>
+          {% endif %}
+          
           <p class="passcode-instruction">
-            Your unique passcode is required to log in once your account is approved. 
-            <strong>Write it down and keep it in a safe place.</strong> You will not be shown this passcode again.
+            Your unique passcode has been generated. You will need this along with your email and registration number to log in to the system.
+            <strong>Write it down and keep it in a safe place.</strong>
           </p>
   
           <div class="passcode-box">
