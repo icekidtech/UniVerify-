@@ -114,3 +114,4 @@ static/uploads/
 *.log
 .hintrc
 .vercel
+typings/

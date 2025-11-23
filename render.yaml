@@ -19,7 +19,9 @@ services:
         value: ${SUPER_ADMIN_PASSWORD}
       - key: SUPER_ADMIN_NAME
         value: ${SUPER_ADMIN_NAME}
-      - key: SUPABASE_URL
-        value: ${SUPABASE_URL}
-      - key: SUPABASE_ANON_KEY
-        value: ${SUPABASE_ANON_KEY}
+      - key: CLOUDINARY_CLOUD_NAME
+        value: ${CLOUDINARY_CLOUD_NAME}
+      - key: CLOUDINARY_API_KEY
+        value: ${CLOUDINARY_API_KEY}
+      - key: CLOUDINARY_API_SECRET
+        value: ${CLOUDINARY_API_SECRET}

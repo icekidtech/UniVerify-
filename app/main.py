@@ -8,7 +8,6 @@ from app.config import settings
 from passlib.context import CryptContext
 from fastapi.responses import FileResponse # type: ignore
 from fastapi.exceptions import RequestValidationError
-import hashlib
 from difflib import SequenceMatcher
 import logging
 import jwt
@@ -21,7 +20,7 @@ import httpx # type: ignore
 from io import BytesIO # type: ignore
 from contextlib import asynccontextmanager
 from sqlmodel import create_engine
-from app.services.supabase_storage import supabase_storage  # ← NEW
+from app.services.cloudinary_storage import cloudinary_storage  # ← NEW
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -103,7 +102,7 @@ async def register(
     department: str = Form(...),
     photo: UploadFile = File(...),
 ):
-    """Register student with photo storage to Supabase"""
+    """Register student with photo storage to Cloudinary"""
     errors = []
     
     # NORMALIZE: Convert reg_number to uppercase
@@ -148,32 +147,25 @@ async def register(
                 errors.append("Potential duplicate: similar name and department found.") # type: ignore
                 break
 
-        # Photo hash check
-        photo_hash = hashlib.sha256(photo_content).hexdigest() # type: ignore
-        for student in existing_students:
-            if student.photo_path and "drive.google.com" in student.photo_path:
-                # Skip hash check for Google Drive (optional)
-                pass
-
         if errors:
             return templates.TemplateResponse("register.html", {"request": request, "errors": errors}) # type: ignore
 
-        # ✅ UPLOAD TO SUPABASE STORAGE
-        print(f"📤 Uploading photo to Supabase for {reg_number}...")
+        # UPLOAD TO CLOUDINARY
+        print(f"📤 Uploading photo to Cloudinary for {reg_number}...")
         
         sanitized_reg = reg_number.replace('/', '_').replace('\\', '_')
-        file_ext = photo.filename.split('.')[-1].lower() # type: ignore
+        file_ext = photo.filename.split('.')[-1].lower()  # type: ignore
         photo_filename = f"{sanitized_reg}_{int(datetime.now(timezone.utc).timestamp())}.{file_ext}"
         
-        photo_url = supabase_storage.upload_photo(
+        photo_url = cloudinary_storage.upload_photo(
             photo_content,
             photo_filename,
             reg_number
         )
         
         if not photo_url:
-            errors.append("Failed to upload photo to Supabase. Please try again.") # type: ignore
-            return templates.TemplateResponse("register.html", {"request": request, "errors": errors}) # type: ignore
+            errors.append("Failed to upload photo to Cloudinary. Please try again.") # type: ignore
+            return templates.TemplateResponse("register.html", {"request": request, "errors": errors})
 
         # Auto-assign series
         from app.utils.utils import extract_series_from_reg_number, get_series_by_code
@@ -187,14 +179,14 @@ async def register(
         # Generate passcode
         passcode = generate_passcode()
         
-        # ✅ CREATE STUDENT WITH SUPABASE URL
+        # CREATE STUDENT WITH CLOUDINARY URL
         student = Student(
             name=name,
             email=email,
             phone=phone,
             reg_number=reg_number,
             department=department,
-            photo_path=photo_url,  # ← SUPABASE STORAGE URL
+            photo_path=photo_url,  # ← CLOUDINARY URL
             passcode=passcode,
             series_id=series.id  # type: ignore
         )
