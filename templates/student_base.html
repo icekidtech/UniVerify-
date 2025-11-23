@@ -6,32 +6,42 @@
     <title>{% block title %}Faculty of Computing Student Management System{% endblock %}</title>
     <link rel="stylesheet" href="/static/css/global.css">
     <link rel="stylesheet" href="/static/css/student_dashboard.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
     <!-- Navbar -->
     <div class="navbar">
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <img src="/static/images/FOCOSA_LOGO-removebg-preview.png" alt="FOCOSA Logo" style="height: 50px; width: auto;">
+        <div class="navbar-brand">
+            <img src="/static/images/FOCOSA_LOGO-removebg-preview.png" alt="FOCOSA Logo">
             <h1>Faculty of Computing - Student Portal</h1>
         </div>
         <div class="admin-user-info">
-            <span class="admin-name">{{ user.name }}</span>
-            <a href="/logout" class="logout-link">Logout</a>
+            {% if user %}
+                <span class="admin-name">{{ user.name }}</span>
+                <a href="/settings" class="logout-link settings-link">Settings</a>
+                <a href="/logout" class="logout-link">Logout</a>
+            {% endif %}
         </div>
     </div>
 
-    <!-- Main Container with Sidebar -->
+    <!-- Main Container -->
     <div class="student-container">
         
-        <!-- Sidebar -->
+        <!-- Sidebar for Desktop -->
         <nav class="student-sidebar">
             <a href="/dashboard" class="sidebar-nav-link">Dashboard</a>
             <a href="/settings" class="sidebar-nav-link">Settings</a>
             <hr class="sidebar-divider">
             <a href="/logout-to-admin" class="sidebar-nav-link">Admin Portal</a>
         </nav>
+
+        <!-- Mobile Navigation Bar -->
+        <div class="mobile-nav">
+            <a href="/dashboard" class="mobile-nav-link">Dashboard</a>
+            <a href="/settings" class="mobile-nav-link">Settings</a>
+            <a href="/logout-to-admin" class="mobile-nav-link">Admin</a>
+            <a href="/logout" class="mobile-nav-link logout-mobile-btn">Logout</a>
+        </div>
 
         <!-- Main Content -->
         <main class="student-content">

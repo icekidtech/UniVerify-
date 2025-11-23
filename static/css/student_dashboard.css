@@ -92,6 +92,15 @@ body {
     background-color: #b91c1c;
 }
 
+/* Logout button in sidebar (mobile only) */
+.logout-mobile {
+    display: none;  /* Hidden on desktop */
+}
+
+.logout-mobile:hover {
+    background-color: #b91c1c;
+}
+
 /* Student Container - Full Height with Sidebar */
 .student-container {
     display: flex;
@@ -265,6 +274,12 @@ body {
     font-size: 16px;
 }
 
+/* ===== MOBILE NAVIGATION ===== */
+
+.mobile-nav {
+    display: none;  /* Hidden on desktop */
+}
+
 /* Footer */
 footer {
     text-align: center;
@@ -291,100 +306,112 @@ footer {
 }
 
 @media (max-width: 768px) {
+    /* Hide desktop sidebar */
+    .student-sidebar {
+        display: none;
+    }
+
+    /* Show mobile nav */
+    .mobile-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0;
+        background-color: #1f2937;
+        padding: 0;
+        margin: 0;
+        border-bottom: 2px solid #003366;
+    }
+
+    .mobile-nav-link {
+        color: white;
+        text-decoration: none;
+        padding: 12px 10px;
+        font-size: 12px;
+        flex: 1;
+        text-align: center;
+        border-right: 1px solid #374151;
+        transition: background-color 0.3s;
+        min-width: 70px;
+    }
+
+    .mobile-nav-link:hover {
+        background-color: #374151;
+    }
+
+    .mobile-nav-link:last-child {
+        border-right: none;
+    }
+
+    .logout-mobile-btn {
+        background-color: #dc2626;
+    }
+
+    .logout-mobile-btn:hover {
+        background-color: #b91c1c;
+    }
+
+    /* Adjust container */
     .student-container {
         flex-direction: column;
-    }
-
-    .student-sidebar {
-        width: 100%;
-        flex-direction: row;
-        padding: 10px 0;
-        min-height: auto;
-        overflow-x: auto;
-    }
-
-    .student-sidebar a {
-        padding: 10px 15px;
-        font-size: 14px;
-    }
-
-    .navbar {
-        flex-direction: column;
-        gap: 10px;
-        padding: 10px 20px;
-    }
-
-    .navbar h1 {
-        font-size: 18px;
-    }
-
-    .admin-user-info {
-        width: 100%;
-        justify-content: space-between;
     }
 
     .student-content {
         padding: 15px;
     }
 
-    .dashboard-header {
-        padding: 20px;
+    /* Hide navbar user info and logout on mobile */
+    .admin-user-info {
+        display: none;
     }
 
-    .dashboard-header h2 {
-        font-size: 24px;
-    }
-
-    .links-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .logout-link {
-        padding: 6px 12px;
-        font-size: 12px;
-    }
-}
-
-@media (max-width: 480px) {
     .navbar {
-        padding: 10px;
+        flex-direction: column;
+        gap: 10px;
+        padding: 10px 15px;
     }
 
-    .navbar img {
+    .navbar-brand {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .navbar-brand h1 {
+        font-size: 18px;
+    }
+
+    .navbar-brand img {
         height: 40px;
-    }
-
-    .navbar h1 {
-        font-size: 16px;
+        width: 50px;
     }
 
     .admin-name {
         display: none;
     }
 
-    .student-sidebar a {
-        padding: 8px 10px;
-        font-size: 12px;
+    .logout-link {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .mobile-nav-link {
+        padding: 10px 5px;
+        font-size: 11px;
+        min-width: 60px;
+    }
+
+    .navbar-brand h1 {
+        font-size: 16px;
+    }
+
+    .navbar-brand img {
+        height: 35px;
+        width: 45px;
     }
 
     .student-content {
         padding: 10px;
-    }
-
-    .dashboard-header {
-        padding: 15px;
-    }
-
-    .dashboard-header h2 {
-        font-size: 20px;
-    }
-
-    .dashboard-header p {
-        font-size: 14px;
-    }
-
-    .logout-link {
-        padding: 5px 10px;
-        font-size: 11px;
     }
 }

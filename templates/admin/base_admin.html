@@ -6,16 +6,14 @@
     <title>{% block title %}Admin Dashboard{% endblock %} - Faculty of Computing Student Management System</title>
     <link rel="stylesheet" href="/static/css/global.css">
     <link rel="stylesheet" href="/static/css/admin_dashboard.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
-
     <!-- Navbar -->
     <div class="navbar">
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <img src="/static/images/FOCOSA_LOGO-removebg-preview.png" alt="FOCOSA Logo" style="height: 50px; width: auto;">
-            <h1>Faculty of Computing - Admin Dashboard</h1>
+        <div>
+            <img src="/static/images/FOCOSA_LOGO-removebg-preview.png" alt="FOCOSA Logo">
+            <h1>Faculty of Computing Admin Portal</h1>
         </div>
         <div class="admin-user-info">
             <span class="admin-name">
@@ -28,19 +26,32 @@
     <!-- Main Container -->
     <div class="admin-container">
         
-        <!-- Sidebar -->
+        <!-- Sidebar for Desktop -->
         <nav class="admin-sidebar">
-            <a href="/admin/dashboard">Dashboard</a>
-            <a href="/admin/requests">Requests</a>
-            <a href="/admin/users">Users</a>
-            <a href="/admin/manage-groups">WhatsApp Groups</a>
+            <a href="/admin/dashboard" class="sidebar-nav-link">Dashboard</a>
+            <a href="/admin/requests" class="sidebar-nav-link">Requests</a>
+            <a href="/admin/users" class="sidebar-nav-link">Users</a>
+            <a href="/admin/manage-groups" class="sidebar-nav-link">WhatsApp Groups</a>
             {% if admin.role == 'super_admin' %}
-                <a href="/admin/manage-admins">Manage Admins</a>
+                <a href="/admin/manage-admins" class="sidebar-nav-link">Manage Admins</a>
             {% endif %}
             <hr class="sidebar-divider">
-            <a href="/settings">Settings</a>
-            <a href="/logout-admin-to-student">Student Dashboard</a>
+            <a href="/settings" class="sidebar-nav-link">Settings</a>
+            <a href="/logout-admin-to-student" class="sidebar-nav-link">Student Dashboard</a>
         </nav>
+
+        <!-- Mobile Navigation Bar -->
+        <div class="mobile-nav">
+            <a href="/admin/dashboard" class="mobile-nav-link">Dashboard</a>
+            <a href="/admin/requests" class="mobile-nav-link">Requests</a>
+            <a href="/admin/users" class="mobile-nav-link">Users</a>
+            <a href="/admin/manage-groups" class="mobile-nav-link">Groups</a>
+            {% if admin.role == 'super_admin' %}
+                <a href="/admin/manage-admins" class="mobile-nav-link">Admins</a>
+            {% endif %}
+            <a href="/settings" class="mobile-nav-link">Settings</a>
+            <a href="/admin/logout" class="mobile-nav-link logout-mobile-btn">Logout</a>
+        </div>
 
         <!-- Main Content -->
         <main class="admin-content">
@@ -53,7 +64,6 @@
         © 2025 Faculty of Computing Student Management System. All Rights Reserved.
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/admin-base.js"></script>
     {% block extra_js %}{% endblock %}
 </body>

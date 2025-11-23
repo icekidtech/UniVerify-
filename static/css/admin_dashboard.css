@@ -310,13 +310,32 @@ body {
     font-size: 12px;
 }
 
-/* Footer */
-footer {
-    text-align: center;
-    padding: 20px;
-    background: #003366;
-    color: #fff;
-    flex-shrink: 0;
+/* Add this section for sidebar nav links and logout */
+.sidebar-nav-link {
+    display: block;
+    color: white;
+    padding: 12px 20px;
+    text-decoration: none;
+    transition: background-color 0.3s;
+}
+
+.sidebar-nav-link:hover {
+    background-color: #374151;
+}
+
+/* Logout button in sidebar (mobile only) */
+.logout-mobile {
+    display: none;  /* Hidden on desktop */
+}
+
+.logout-mobile:hover {
+    background-color: #b91c1c;
+}
+
+/* ===== MOBILE NAVIGATION ===== */
+
+.mobile-nav {
+    display: none;  /* Hidden on desktop */
 }
 
 /* ===== RESPONSIVE DESIGN ===== */
@@ -356,69 +375,71 @@ footer {
     .admin-content {
         padding: 25px;
     }
-
-    .stats-container {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 15px;
-        padding: 0 25px;
-    }
-
-    .card {
-        padding: 20px;
-    }
-
-    .card p {
-        font-size: 24px;
-    }
-
-    .quick-links {
-        padding: 0 25px;
-    }
-
-    .quick-links a {
-        padding: 10px 15px;
-        font-size: 13px;
-    }
-
-    .system-section {
-        padding: 0 25px;
-    }
-
-    .quick-actions {
-        padding: 0 25px;
-    }
-
-    .quick-actions a {
-        padding: 10px 15px;
-        font-size: 13px;
-    }
-
-    footer {
-        padding: 15px;
-        font-size: 12px;
-    }
 }
 
 @media (max-width: 768px) {
+    /* Hide desktop sidebar */
+    .admin-sidebar {
+        display: none;
+    }
+
+    /* Show mobile nav */
+    .mobile-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0;
+        background-color: #1f2937;
+        padding: 0;
+        margin: 0;
+        border-bottom: 2px solid #003366;
+    }
+
+    .mobile-nav-link {
+        color: white;
+        text-decoration: none;
+        padding: 12px 10px;
+        font-size: 12px;
+        flex: 1;
+        text-align: center;
+        border-right: 1px solid #374151;
+        transition: background-color 0.3s;
+        min-width: 70px;
+    }
+
+    .mobile-nav-link:hover {
+        background-color: #374151;
+    }
+
+    .mobile-nav-link:last-child {
+        border-right: none;
+    }
+
+    .logout-mobile-btn {
+        background-color: #dc2626;
+    }
+
+    .logout-mobile-btn:hover {
+        background-color: #b91c1c;
+    }
+
+    /* Adjust container */
     .admin-container {
         flex-direction: column;
     }
 
+    .admin-content {
+        padding: 15px;
+    }
+
+    /* Hide navbar user info and logout on mobile */
+    .admin-user-info {
+        display: none;
+    }
+
     .navbar {
-        flex-wrap: wrap;
-        gap: 8px;
+        flex-direction: column;
+        gap: 10px;
         padding: 10px 15px;
-    }
-
-    .navbar img {
-        height: 40px;
-        width: 48px;
-    }
-
-    .navbar h1 {
-        font-size: 16px;
-        margin: 0;
-        flex: 1;
     }
 
     .navbar > div:first-child {
@@ -428,379 +449,33 @@ footer {
         gap: 10px;
     }
 
-    .admin-user-info {
-        width: 100%;
-        justify-content: flex-start;
-        gap: 15px;
-    }
-
-    .admin-name {
-        font-size: 12px;
-    }
-
-    .logout-link {
-        padding: 6px 10px;
-        font-size: 11px;
-    }
-
-    .admin-sidebar {
-        width: 100%;
-        min-height: auto;
-        flex-direction: row;
-        padding: 8px 0;
-        overflow-x: auto;
-        border-bottom: 1px solid #ddd;
-        margin-bottom: 10px;
-    }
-
-    .admin-sidebar a {
-        padding: 8px 12px;
-        font-size: 12px;
-        white-space: nowrap;
-        border-right: 1px solid #ddd;
-    }
-
-    .admin-sidebar a:last-child {
-        border-right: none;
-    }
-
-    .admin-content {
-        padding: 15px;
-        width: 100%;
-    }
-
-    .page-header {
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .page-header h2 {
-        font-size: 18px;
-        margin: 0;
-    }
-
-    .page-header a {
-        width: 100%;
-        text-align: center;
-    }
-
-    .stats-container {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-        padding: 0 15px;
-    }
-
-    .card {
-        padding: 15px;
-    }
-
-    .card p {
+    .navbar h1 {
         font-size: 18px;
     }
 
-    .card h2 {
-        font-size: 12px;
-        margin-bottom: 8px;
-    }
-
-    .quick-links {
-        padding: 0 15px;
-        margin-bottom: 15px;
-    }
-
-    .quick-links h3 {
-        font-size: 16px;
-        margin-bottom: 10px;
-    }
-
-    .quick-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .quick-links a {
-        padding: 8px 12px;
-        font-size: 12px;
-        flex: 1 1 auto;
-        min-width: 100px;
-    }
-
-    .system-section {
-        padding: 0 15px;
-        margin-bottom: 15px;
-        width: 100%;
-    }
-
-    .system-section h4 {
-        font-size: 14px;
-        text-align: center;
-        margin-bottom: 15px;
-    }
-
-    .overview {
-        width: 100%;
-        display: block;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .overview table {
-        font-size: 12px;
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-    .overview th {
-        background-color: #003366;
-        color: white;
-        padding: 10px 6px;
-        font-size: 11px;
-        text-align: center;
-    }
-
-    .overview td {
-        padding: 10px 6px;
-        text-align: left;
-        font-size: 12px;
-        border-bottom: 1px solid #e0e0e0;
-    }
-
-    .overview tr:hover {
-        background-color: #f5f5f5;
-    }
-
-    .quick-actions {
-        padding: 0 15px;
-    }
-
-    .quick-actions h3 {
-        font-size: 16px;
-        margin-bottom: 10px;
-    }
-
-    .quick-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .quick-actions a {
-        padding: 8px 12px;
-        font-size: 12px;
-        flex: 1 1 auto;
-        min-width: 100px;
-    }
-
-    footer {
-        padding: 10px;
-        font-size: 11px;
-        text-align: center;
+    .navbar img {
+        height: 40px;
+        width: 50px;
     }
 }
 
 @media (max-width: 480px) {
-    .navbar {
-        flex-direction: column;
-        gap: 10px;
-        padding: 8px;
+    .mobile-nav-link {
+        padding: 10px 5px;
+        font-size: 11px;
+        min-width: 60px;
+    }
+
+    .navbar h1 {
+        font-size: 16px;
     }
 
     .navbar img {
         height: 35px;
-        width: 42px;
-    }
-
-    .navbar h1 {
-        font-size: 14px;
-        margin: 0;
-    }
-
-    .navbar > div:first-child {
-        width: 100%;
-        gap: 8px;
-    }
-
-    .admin-user-info {
-        width: 100%;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 8px;
-    }
-
-    .admin-name {
-        display: none;
-    }
-
-    .logout-link {
-        padding: 6px 10px;
-        font-size: 10px;
-    }
-
-    .admin-sidebar {
-        padding: 0;
-        margin-bottom: 8px;
-        border: none;
-    }
-
-    .admin-sidebar a {
-        padding: 6px 8px;
-        font-size: 10px;
-        border-right: 1px solid #ddd;
-        flex: 1;
-        text-align: center;
-    }
-
-    .admin-sidebar a:last-child {
-        border-right: none;
+        width: 45px;
     }
 
     .admin-content {
         padding: 10px;
-    }
-
-    .page-header {
-        gap: 8px;
-    }
-
-    .page-header h2 {
-        font-size: 16px;
-    }
-
-    .page-header a {
-        font-size: 11px;
-        padding: 6px 10px;
-    }
-
-    .stats-container {
-        grid-template-columns: 1fr;
-        gap: 8px;
-        padding: 0 10px;
-    }
-
-    .card {
-        padding: 12px;
-    }
-
-    .card p {
-        font-size: 16px;
-    }
-
-    .card h2 {
-        font-size: 11px;
-    }
-
-    .quick-links {
-        padding: 0 10px;
-        margin-bottom: 12px;
-    }
-
-    .quick-links h3 {
-        font-size: 14px;
-        margin-bottom: 8px;
-    }
-
-    .quick-links {
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .quick-links a {
-        padding: 6px 10px;
-        font-size: 11px;
-        width: 100%;
-    }
-
-    .system-section {
-        padding: 0 10px;
-        margin-bottom: 12px;
-    }
-
-    .system-section h4 {
-        font-size: 14px;
-        text-align: center;
-        margin-bottom: 12px;
-    }
-
-    .overview {
-        width: 100%;
-        display: block;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        border-radius: 4px;
-    }
-
-    .overview table {
-        font-size: 11px;
-        width: 100%;
-        border-collapse: collapse;
-        min-width: 280px;
-    }
-
-    .overview th {
-        background-color: #003366;
-        color: white;
-        padding: 8px 6px;
-        text-align: center;
-        font-weight: 600;
-        font-size: 10px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    .overview td {
-        padding: 8px 6px;
-        text-align: center;
-        font-size: 11px;
-        border-bottom: 1px solid #e0e0e0;
-    }
-
-    .overview td:first-child {
-        text-align: left;
-    }
-
-    .overview tr:last-child td {
-        border-bottom: none;
-    }
-
-    .overview tr:hover {
-        background-color: #f5f5f5;
-    }
-
-    .quick-actions {
-        padding: 0 10px;
-    }
-
-    .quick-actions h3 {
-        font-size: 14px;
-        margin-bottom: 8px;
-    }
-
-    .quick-actions {
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .quick-actions a {
-        padding: 6px 10px;
-        font-size: 11px;
-        width: 100%;
-    }
-
-    footer {
-        padding: 8px;
-        font-size: 10px;
-    }
-
-    .btn {
-        width: 100%;
-        padding: 8px;
-        font-size: 11px;
-        margin-bottom: 8px;
-    }
-
-    .btn.btn-sm {
-        padding: 6px;
-        font-size: 10px;
     }
 }
