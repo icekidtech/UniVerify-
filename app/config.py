@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     super_admin_password: str | None = os.getenv("SUPER_ADMIN_PASSWORD")
     super_admin_name: str | None = os.getenv("SUPER_ADMIN_NAME")
     
+    # ✅ ADD CLOUDINARY FIELDS
+    cloudinary_cloud_name: str | None = os.getenv("CLOUDINARY_CLOUD_NAME")
+    cloudinary_api_key: str | None = os.getenv("CLOUDINARY_API_KEY")
+    cloudinary_api_secret: str | None = os.getenv("CLOUDINARY_API_SECRET")
+    
     def get_database_url(self) -> str: # type: ignore
         """Get DATABASE_URL with priority: env var > built from components > SQLite fallback"""
         # 1. Use direct DATABASE_URL if provided
@@ -54,3 +59,4 @@ print(f"Settings Loaded:")
 print(f"SUPER_ADMIN_EMAIL: {settings.super_admin_email}")
 print(f"SUPER_ADMIN_NAME: {settings.super_admin_name}")
 print(f"DATABASE_URL: {'✓' if settings.database_url else '✗'}")
+print(f"CLOUDINARY_CLOUD_NAME: {'✓' if settings.cloudinary_cloud_name else '✗'}")
