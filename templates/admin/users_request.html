@@ -44,9 +44,7 @@
                     <form style="display: inline;" action="/admin/approve/{{ student.id }}" method="post">
                         <button type="submit" class="btn btn-sm btn-success action-confirm">Approve</button>
                     </form>
-                    <form style="display: inline;" action="/admin/reject/{{ student.id }}" method="post">
-                        <button type="submit" class="btn btn-sm btn-danger action-confirm">Reject</button>
-                    </form>
+                    <button onclick="openRejectionModal({{ student.id }})" class="btn-danger">Reject</button>
                 </td>
             </tr>
             {% endfor %}
@@ -56,5 +54,122 @@
     <p class="text-muted mt-3" style="padding: 20px;">No pending requests at the moment.</p>
     {% endif %}
 </div>
+
+<!-- Add rejection modal -->
+<div id="rejection-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Reject Application</h2>
+            <button class="close-btn" onclick="closeRejectionModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Please provide a reason for rejection (optional):</p>
+            <textarea 
+                id="rejection-reason" 
+                placeholder="e.g., Duplicate registration, Invalid photo, Incomplete information..." 
+                style="width: 100%; height: 120px; padding: 10px; border: 1px solid #ddd; border-radius: 5px;"
+            ></textarea>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeRejectionModal()">Cancel</button>
+            <button class="btn-danger" onclick="confirmRejection()">Confirm Rejection</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+    
+    .modal-content {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        width: 90%;
+        max-width: 500px;
+    }
+    
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    
+    .modal-body {
+        margin-bottom: 20px;
+    }
+    
+    .modal-footer {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+    
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+    }
+</style>
+
+<script>
+    let currentRejectStudentId = null;
+    
+    function openRejectionModal(studentId) {
+        currentRejectStudentId = studentId;
+        document.getElementById('rejection-modal').style.display = 'flex';
+        document.getElementById('rejection-reason').value = '';
+    }
+    
+    function closeRejectionModal() {
+        document.getElementById('rejection-modal').style.display = 'none';
+        currentRejectStudentId = null;
+    }
+    
+    async function confirmRejection() {
+        const reason = document.getElementById('rejection-reason').value;
+        
+        if (!currentRejectStudentId) {
+            alert('Error: No student selected');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/admin/requests/${currentRejectStudentId}/reject`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ reason: reason })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                alert('Application rejected and email sent to student');
+                location.reload();
+            } else {
+                alert(data.message || 'Error rejecting application');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('An error occurred while rejecting the application');
+        }
+        
+        closeRejectionModal();
+    }
+</script>
 
 {% endblock %}
