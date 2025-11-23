@@ -24,28 +24,28 @@ class Settings(BaseSettings):
     supabase_anon_key: str | None = os.getenv("SUPABASE_ANON_KEY")
     supabase_service_role_key: str | None = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
     
-    # Super admin initialization fields - READ FROM ENV
+    # Super admin initialization fields
     super_admin_email: str | None = os.getenv("SUPER_ADMIN_EMAIL")
     super_admin_password: str | None = os.getenv("SUPER_ADMIN_PASSWORD")
     super_admin_name: str | None = os.getenv("SUPER_ADMIN_NAME")
     
-    # ✅ ADD CLOUDINARY FIELDS
+    # Cloudinary fields
     cloudinary_cloud_name: str | None = os.getenv("CLOUDINARY_CLOUD_NAME")
     cloudinary_api_key: str | None = os.getenv("CLOUDINARY_API_KEY")
     cloudinary_api_secret: str | None = os.getenv("CLOUDINARY_API_SECRET")
     
+    # ADD GMAIL FIELDS
+    gmail_address: str | None = os.getenv("GMAIL_ADDRESS")
+    gmail_app_password: str | None = os.getenv("GMAIL_APP_PASSWORD")
+    system_email_name: str = os.getenv("SYSTEM_EMAIL_NAME", "Faculty of Computing")
+    
     def get_database_url(self) -> str: # type: ignore
         """Get DATABASE_URL with priority: env var > built from components > SQLite fallback"""
-        # 1. Use direct DATABASE_URL if provided
         if self.database_url:
             return self.database_url
         
-        # 2. Build from components if all provided
         if self.user and self.password and self.host and self.dbname:
             return f"postgresql://{self.user}:{self.password}@{self.host}:{self.port}/{self.dbname}"
-        
-        # 3. Fallback to SQLite for development
-        #return "sqlite:///./univerify.db"
     
     class Config:
         env_file = ".env"
@@ -60,3 +60,4 @@ print(f"SUPER_ADMIN_EMAIL: {settings.super_admin_email}")
 print(f"SUPER_ADMIN_NAME: {settings.super_admin_name}")
 print(f"DATABASE_URL: {'✓' if settings.database_url else '✗'}")
 print(f"CLOUDINARY_CLOUD_NAME: {'✓' if settings.cloudinary_cloud_name else '✗'}")
+print(f"GMAIL_ADDRESS: {'✓' if settings.gmail_address else '✗'}")
