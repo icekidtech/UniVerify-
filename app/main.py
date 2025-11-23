@@ -21,6 +21,7 @@ from io import BytesIO # type: ignore
 from contextlib import asynccontextmanager
 from sqlmodel import create_engine
 from app.services.cloudinary_storage import cloudinary_storage  # ← NEW
+from app.services.email_service import email_service  # ← ADD THIS
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -198,14 +199,23 @@ async def register(
         
         print(f"Student created: {student.id}, Photo: {student.photo_path}")
 
-        return templates.TemplateResponse( # type: ignore
+        # ✅ SEND WELCOME EMAIL WITH PASSCODE
+        print(f"📧 Sending welcome email to {email}...")
+        email_sent = await email_service.send_welcome_email(email, name, passcode)
+        if email_sent:
+            print(f"✅ Welcome email sent to {email}")
+        else:
+            print(f"⚠️ Failed to send welcome email to {email}")
+
+        return templates.TemplateResponse(
             "register_success.html",
             {
                 "request": request,
                 "student": student,
                 "name": name,
                 "email": email,
-                "passcode": passcode
+                "passcode": passcode,
+                "email_sent": email_sent
             }
         )
 
@@ -823,7 +833,26 @@ async def regenerate_passcode(request: Request, current_user: Student = Depends(
             student.passcode = new_passcode
             session.add(student)
             session.commit()
-            return {"success": True, "passcode": new_passcode} # type: ignore
+            
+            # ✅ SEND EMAIL WITH NEW PASSCODE
+            print(f"📧 Sending new passcode email to {student.email}...")
+            email_sent = await email_service.send_passcode_regeneration_email(
+                student.email,
+                student.name,
+                new_passcode
+            )
+            
+            if email_sent:
+                print(f"✅ Passcode regeneration email sent to {student.email}")
+            else:
+                print(f"⚠️ Failed to send passcode email to {student.email}")
+            
+            return {
+                "success": True,
+                "passcode": new_passcode,
+                "email_sent": email_sent,
+                "message": "New passcode generated and sent to your email"
+            } # type: ignore
     
     return {"success": False, "message": "Error regenerating passcode"} # type: ignore
 
