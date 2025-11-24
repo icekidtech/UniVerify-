@@ -739,6 +739,14 @@ async def logout_admin_to_student(request: Request):
     response.delete_cookie("admin_token")
     return response
 
+# ADD THIS NEW ROUTE
+@app.get("/logout-to-admin")
+async def logout_to_admin(request: Request):
+    """Log out student and redirect to admin login"""
+    response = RedirectResponse(url="/admin/login", status_code=303)
+    response.delete_cookie("access_token")
+    return response
+
 # ============= SETTINGS ROUTES (STUDENT & ADMIN) =============
 
 @app.get("/settings")
