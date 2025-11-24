@@ -21,7 +21,8 @@
     <!-- User Avatar/Image -->
     <div class="user-avatar-section">
       {% if user_type == 'student' and user.photo_path %}
-        <img src="/{{ user.photo_path }}" alt="{{ user.name }}" class="user-avatar">
+        <!-- FIXED: Don't prepend / to Cloudinary URLs -->
+        <img src="{{ user.photo_path }}" alt="{{ user.name }}" class="user-avatar" onerror="this.src='/static/images/default-avatar.png'">
       {% elif user_type == 'admin' %}
         <div class="user-avatar admin-avatar">
           {{ user.name | first | upper }}
