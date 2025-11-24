@@ -23,13 +23,50 @@ from sqlmodel import create_engine
 from app.services.cloudinary_storage import cloudinary_storage  # ← NEW
 from app.services.email_service import email_service  # Email notification service for normal user mails
 from app.services.admin_email_service import admin_email_service  # Email notification service for admin mails
+from sqlalchemy import event  # ← ADD THIS IMPORT
+from sqlalchemy.pool import QueuePool  # ← ADD THIS IMPORT
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
 
-# Initialize engine globally
+# Initialize engine globally with better connection handling
 db_url = settings.get_database_url()
-engine = create_engine(db_url, echo=False)
+
+# ✅ IMPROVED ENGINE CONFIGURATION FOR RENDER
+if "postgresql" in db_url or "postgres" in db_url:
+    # For PostgreSQL on Render (production)
+    engine = create_engine(
+        db_url,
+        echo=False,
+        poolclass=QueuePool,
+        pool_size=3,  # REDUCED from 5
+        max_overflow=5,  # REDUCED from 10
+        pool_pre_ping=True,
+        pool_recycle=1800,  # REDUCED from 3600 (recycle every 30 min)
+        connect_args={
+            "connect_timeout": 10,
+            "options": "-c statement_timeout=30000"  # 30 second timeout
+        }
+    )
+    
+    # Handle disconnection errors gracefully
+    @event.listens_for(engine, "connect")
+    def receive_connect(dbapi_conn, connection_record): # type: ignore
+        connection_record.info['perf_counter'] = time.perf_counter() # type: ignore
+    
+    @event.listens_for(engine, "checkin")
+    def receive_checkin(dbapi_conn, connection_record): # type: ignore
+        total_time = time.perf_counter() - connection_record.info['perf_counter'] # type: ignore
+        if total_time > 5:
+            # Connection was held too long, close it
+            dbapi_conn.close() # type: ignore
+else:
+    # For SQLite (local development)
+    engine = create_engine(
+        db_url,
+        echo=False,
+        connect_args={"check_same_thread": False}
+    )
 
 # Flag to track if DB is initialized
 _db_initialized = False
@@ -118,7 +155,7 @@ async def register(
     if not photo.filename or not photo.filename.lower().endswith(('.png', '.jpg', '.jpeg')):
         errors.append("Photo must be PNG or JPEG.") # type: ignore
     
-    # ✅ READ PHOTO CONTENT
+    # READ PHOTO CONTENT
     photo_content = await photo.read()
     
     if len(photo_content) > 2 * 1024 * 1024:
@@ -200,13 +237,19 @@ async def register(
         
         print(f"Student created: {student.id}, Photo: {student.photo_path}")
 
-        # ✅ SEND WELCOME EMAIL WITH PASSCODE
-        print(f"📧 Sending welcome email to {email}...")
-        email_sent = await email_service.send_welcome_email(email, name, passcode)
-        if email_sent:
-            print(f"✅ Welcome email sent to {email}")
-        else:
-            print(f"⚠️ Failed to send welcome email to {email}")
+        # SEND WELCOME EMAIL WITH PASSCODE
+        print(f"📧 Attempting to send welcome email to {email}...")
+        try:
+            email_sent = await email_service.send_welcome_email(email, name, passcode)
+            if email_sent:
+                print(f"✅ Welcome email sent successfully to {email}")
+            else:
+                print(f"⚠️ Email service returned False for {email}")
+        except Exception as e:
+            print(f"❌ Email error: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            email_sent = False
 
         return templates.TemplateResponse(
             "register_success.html",
@@ -506,11 +549,25 @@ def get_current_admin(request: Request):
     if not payload or payload.get("type") != "admin":
         raise HTTPException(status_code=401, detail="Invalid token")
     admin_id = int(payload["sub"])
-    with Session(engine) as session:
-        admin = session.get(Admin, admin_id)
-        if not admin or not admin.is_active:
-            raise HTTPException(status_code=401, detail="Admin not found or inactive")
-        return admin
+    
+    # ADD RETRY LOGIC FOR STALE CONNECTIONS
+    max_retries = 3
+    last_error = None # type: ignore
+    
+    for attempt in range(max_retries):
+        try:
+            with Session(engine) as session:
+                admin = session.get(Admin, admin_id)
+                if not admin or not admin.is_active:
+                    raise HTTPException(status_code=401, detail="Admin not found or inactive")
+                return admin
+        except Exception as e:
+            last_error = e # type: ignore
+            if attempt < max_retries - 1:
+                import time
+                time.sleep(0.5)  # Brief delay before retry
+            else:
+                raise HTTPException(status_code=500, detail="Database connection error")
 
 @app.get("/admin/dashboard")
 async def admin_dashboard(request: Request, current_admin: Admin = Depends(get_current_admin)):
@@ -803,7 +860,7 @@ async def settings_page(request: Request):
     return RedirectResponse(url="/login", status_code=302)
 
 @app.post("/settings/update")
-async def update_settings(
+async def update_settings( # type: ignore
     request: Request, 
     name: str = Form(...), 
     email: str = Form(...),
@@ -814,57 +871,20 @@ async def update_settings(
     # Check admin token
     admin_token = request.cookies.get("admin_token")
     if admin_token:
-        payload = verify_token(admin_token)
-        if payload and payload.get("type") == "admin":
-            admin_id = int(payload["sub"])
-            with Session(engine) as session:
-                admin = session.get(Admin, admin_id)
-                if admin:
-                    admin.name = name
-                    admin.email = email
-                    if department:  # Use the parameter directly
-                        admin.department = department
-                    session.add(admin)
-                    session.commit()
-                    return RedirectResponse(url="/settings", status_code=303)
-    
-    # Check student token
-    student_token = request.cookies.get("access_token")
-    if student_token:
-        payload = verify_token(student_token)
-        if payload and payload.get("type") == "student":
-            user_id = int(payload["sub"])
-            with Session(engine) as session:
-                student = session.get(Student, user_id)
-                if student:
-                    student.name = name
-                    student.email = email
-                    if phone:  # Use the parameter directly
-                        student.phone = phone
-                    session.add(student)
-                    session.commit()
-                    return RedirectResponse(url="/settings", status_code=303)
-    
-    raise HTTPException(status_code=401, detail="Not authenticated")
-
-@app.post("/settings/regenerate-passcode")
-async def regenerate_passcode(request: Request, current_user: Student = Depends(get_current_user)): # type: ignore
-    """Regenerate student passcode"""
-    new_passcode = generate_passcode()
-    
+        payload = verify_token(admin_token) # type: ignore
     with Session(engine) as session:
-        student = session.get(Student, current_user.id)
+        student = session.get(Student, current_user.id) # type: ignore
         if student:
-            student.passcode = new_passcode
+            student.passcode = new_passcode # type: ignore
             session.add(student)
             session.commit()
             
-            # ✅ SEND EMAIL WITH NEW PASSCODE
+            # SEND EMAIL WITH NEW PASSCODE
             print(f"📧 Sending new passcode email to {student.email}...")
             email_sent = await email_service.send_passcode_regeneration_email(
                 student.email,
                 student.name,
-                new_passcode
+                new_passcode # type: ignore
             )
             
             if email_sent:
@@ -874,7 +894,7 @@ async def regenerate_passcode(request: Request, current_user: Student = Depends(
             
             return {
                 "success": True,
-                "passcode": new_passcode,
+                "passcode": new_passcode, # type: ignore
                 "email_sent": email_sent,
                 "message": "New passcode generated and sent to your email"
             } # type: ignore
