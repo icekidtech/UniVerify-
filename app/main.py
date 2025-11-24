@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from difflib import SequenceMatcher
 import logging
 import jwt
+import time  # ← ADD THIS LINE
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 import secrets
@@ -225,7 +226,7 @@ async def register(
             phone=phone,
             reg_number=reg_number,
             department=department,
-            photo_path=photo_url,  # ← CLOUDINARY URL
+            photo_path=photo_url,
             passcode=passcode,
             series_id=series.id  # type: ignore
         )
@@ -235,33 +236,40 @@ async def register(
         session.commit()
         session.refresh(student)
         
-        print(f"Student created: {student.id}, Photo: {student.photo_path}")
+        print(f"✅ Student created: ID={student.id}, Email={email}")
 
-        # SEND WELCOME EMAIL WITH PASSCODE
-        print(f"📧 Attempting to send welcome email to {email}...")
-        try:
-            email_sent = await email_service.send_welcome_email(email, name, passcode)
-            if email_sent:
-                print(f"✅ Welcome email sent successfully to {email}")
-            else:
-                print(f"⚠️ Email service returned False for {email}")
-        except Exception as e:
-            print(f"❌ Email error: {str(e)}")
-            import traceback
-            traceback.print_exc()
-            email_sent = False
+    # ✅ SEND EMAIL OUTSIDE SESSION - FIX FOR EMAIL NOT RECEIVED
+    email_sent = False
+    try:
+        print(f"📧 Sending welcome email to {email}...")
+        print(f"   Email Service Configured: {email_service.configured}")
+        print(f"   Sender Email: {email_service.sender_email}")
+        
+        email_sent = await email_service.send_welcome_email(email, name, passcode)
+        
+        if email_sent:
+            print(f"✅ Welcome email sent successfully to {email}")
+        else:
+            print(f"⚠️ Email service returned False - Check SMTP credentials")
+            logging.warning(f"Email service not configured or failed for {email}")
+    except Exception as e:
+        print(f"❌ Email error: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        logging.error(f"Email sending error: {traceback.format_exc()}")
 
-        return templates.TemplateResponse(
-            "register_success.html",
-            {
-                "request": request,
-                "student": student,
-                "name": name,
-                "email": email,
-                "passcode": passcode,
-                "email_sent": email_sent
-            }
-        )
+    return templates.TemplateResponse(
+        "register_success.html",
+        {
+            "request": request,
+            "student": student,
+            "name": name,
+            "email": email,
+            "passcode": passcode,
+            "email_sent": email_sent,
+            "note": "If you don't receive the email, check your spam folder or contact support."
+        }
+    )
 
 @app.get("/login")
 async def login_form(request: Request):
