@@ -65,14 +65,16 @@
   color: #333;
 }
 
-.form-group input {
+.form-group input,
+.form-group select {
   padding: 10px;
   border: 1px solid #ddd;
   border-radius: 5px;
   font-size: 14px;
 }
 
-.form-group input:disabled {
+.form-group input:disabled,
+.form-group select:disabled {
   background-color: #f5f5f5;
   cursor: not-allowed;
 }
@@ -186,6 +188,80 @@
   border: 1px solid #f5c6cb;
 }
 
+/* ✅ PAGE HEADER - BUTTON ON FAR RIGHT */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  gap: 20px;
+  width: 100%;
+}
+
+.page-header h2 {
+  margin: 0;
+  color: #003366;
+  font-size: 28px;
+  flex-shrink: 0;  /* ← Prevent title from shrinking */
+}
+
+.page-header .btn-secondary {
+  background-color: #6c757d;
+  color: white;
+  padding: 10px 20px;
+  text-decoration: none;
+  border-radius: 5px;
+  transition: background-color 0.3s;
+  display: inline-block;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;  /* ← Prevent button from shrinking */
+  margin-left: auto;  /* ← Push button to far right */
+}
+
+.page-header .btn-secondary:hover {
+  background-color: #5a6268;
+  text-decoration: none;
+}
+
+/* ✅ PAGE HEADER - WITH HIGH SPECIFICITY TO OVERRIDE */
+.main-content .page-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 30px !important;
+  gap: 20px !important;
+  width: 100% !important;
+}
+
+.main-content .page-header h2 {
+  margin: 0 !important;
+  color: #003366 !important;
+  font-size: 28px !important;
+  flex-shrink: 0 !important;
+  order: 1 !important;  /* Ensure title is first */
+}
+
+.main-content .page-header .btn-secondary {
+  background-color: #6c757d !important;
+  color: white !important;
+  padding: 10px 20px !important;
+  text-decoration: none !important;
+  border-radius: 5px !important;
+  transition: background-color 0.3s !important;
+  display: inline-block !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  margin-left: auto !important;  /* Push to right */
+  order: 2 !important;  /* Ensure button is second */
+}
+
+.main-content .page-header .btn-secondary:hover {
+  background-color: #5a6268 !important;
+  text-decoration: none !important;
+}
+
 @media (max-width: 768px) {
   .detail-container {
     grid-template-columns: 1fr;
@@ -193,5 +269,23 @@
 
   .actions-section {
     grid-column: 1;
+  }
+
+  .main-content .page-header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 15px !important;
+  }
+
+  .main-content .page-header h2 {
+    font-size: 22px !important;
+    order: 1 !important;
+  }
+
+  .main-content .page-header .btn-secondary {
+    width: 100% !important;
+    text-align: center !important;
+    margin-left: 0 !important;
+    order: 2 !important;
   }
 }
