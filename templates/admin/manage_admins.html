@@ -120,5 +120,273 @@
   </div>
 </div>
 
+<!-- Deletion Reason Modal -->
+<div id="delete-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Delete Admin Account</h3>
+            <button class="close-btn" onclick="closeDeleteModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to delete this admin account?</p>
+            <p id="admin-to-delete" style="font-weight: bold; color: #dc2626; margin: 15px 0;"></p>
+            
+            <div class="form-group">
+                <label for="delete-reason">Reason for Deletion (Optional):</label>
+                <textarea 
+                    id="delete-reason" 
+                    placeholder="e.g., Left the organization, Role no longer needed, Security concerns..." 
+                    style="width: 100%; height: 100px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-family: Arial;"
+                ></textarea>
+                <small style="color: #666; margin-top: 5px; display: block;">This reason will be included in the deletion notification email sent to the admin.</small>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+            <button class="btn-danger" onclick="confirmDelete()">Delete Admin</button>
+        </div>
+    </div>
+</div>
+
+<!-- Deactivation Reason Modal -->
+<div id="deactivate-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Deactivate Admin Account</h3>
+            <button class="close-btn" onclick="closeDeactivateModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p>Are you sure you want to deactivate this admin account?</p>
+            <p id="admin-to-deactivate" style="font-weight: bold; color: #ff9800; margin: 15px 0;"></p>
+            
+            <div class="form-group">
+                <label for="deactivate-reason">Reason for Deactivation (Optional):</label>
+                <textarea 
+                    id="deactivate-reason" 
+                    placeholder="e.g., Temporary suspension, Performance review, Leave of absence..." 
+                    style="width: 100%; height: 100px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-family: Arial;"
+                ></textarea>
+                <small style="color: #666; margin-top: 5px; display: block;">This reason will be included in the deactivation notification email sent to the admin.</small>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-secondary" onclick="closeDeactivateModal()">Cancel</button>
+            <button class="btn-warning" onclick="confirmDeactivate()">Deactivate Admin</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+    
+    .modal-content {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #f0f0f0;
+        padding-bottom: 15px;
+    }
+    
+    .modal-header h3 {
+        margin: 0;
+        color: #dc2626;
+    }
+    
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: #666;
+    }
+    
+    .close-btn:hover {
+        color: #333;
+    }
+    
+    .modal-body {
+        margin-bottom: 20px;
+    }
+    
+    .modal-footer {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+    
+    .form-group {
+        margin-bottom: 15px;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .btn-secondary, .btn-danger, .btn-warning {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background-color 0.3s;
+    }
+    
+    .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background-color: #5a6268;
+    }
+    
+    .btn-danger {
+        background-color: #dc2626;
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        background-color: #b91c1c;
+    }
+    
+    .btn-warning {
+        background-color: #ff9800;
+        color: white;
+    }
+    
+    .btn-warning:hover {
+        background-color: #e68900;
+    }
+</style>
+
+<script>
+let currentDeleteAdminId = null;
+
+function openDeleteModal(adminId, adminName) {
+    currentDeleteAdminId = adminId;
+    document.getElementById('admin-to-delete').textContent = `Admin: ${adminName}`;
+    document.getElementById('delete-reason').value = '';
+    document.getElementById('delete-modal').style.display = 'flex';
+}
+
+function closeDeleteModal() {
+    document.getElementById('delete-modal').style.display = 'none';
+    currentDeleteAdminId = null;
+}
+
+async function confirmDelete() {
+    if (!currentDeleteAdminId) {
+        alert('Error: No admin selected');
+        return;
+    }
+    
+    const reason = document.getElementById('delete-reason').value;
+    
+    try {
+        const formData = new FormData();
+        formData.append('reason', reason);
+        
+        const response = await fetch(`/admin/delete-admin/${currentDeleteAdminId}`, {
+            method: 'DELETE',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('Admin account deleted successfully. Notification email sent to admin.');
+            location.reload();
+        } else {
+            alert(data.detail || 'Error deleting admin');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('An error occurred while deleting the admin');
+    }
+    
+    closeDeleteModal();
+}
+
+let currentDeactivateAdminId = null;
+
+function openDeactivateModal(adminId, adminName) {
+    currentDeactivateAdminId = adminId;
+    document.getElementById('admin-to-deactivate').textContent = `Admin: ${adminName}`;
+    document.getElementById('deactivate-reason').value = '';
+    document.getElementById('deactivate-modal').style.display = 'flex';
+}
+
+function closeDeactivateModal() {
+    document.getElementById('deactivate-modal').style.display = 'none';
+    currentDeactivateAdminId = null;
+}
+
+async function confirmDeactivate() {
+    if (!currentDeactivateAdminId) {
+        alert('Error: No admin selected');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/admin/toggle-admin-status/${currentDeactivateAdminId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ is_active: false })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert('Admin account deactivated successfully. Notification email sent to admin.');
+            location.reload();
+        } else {
+            alert(data.detail || 'Error deactivating admin');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('An error occurred while deactivating the admin');
+    }
+    
+    closeDeactivateModal();
+}
+
+// Update the delete button click handler
+document.addEventListener('DOMContentLoaded', function() {
+    const deleteButtons = document.querySelectorAll('.btn-delete');
+    deleteButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const adminId = this.dataset.adminId;
+            const adminName = this.closest('tr').cells[1].textContent;
+            openDeleteModal(adminId, adminName);
+        });
+    });
+});
+</script>
 <script src="/static/js/manage_admins.js"></script>
 {% endblock %}
