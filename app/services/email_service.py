@@ -24,28 +24,50 @@ class EmailService:
             logger.error("Email service not configured")
             return False
         
-        try:
-            # Create message
-            msg = MIMEMultipart("alternative")
-            msg["Subject"] = subject
-            msg["From"] = f"{self.sender_name} <{self.sender_email}>"
-            msg["To"] = recipient_email
-            
-            # Attach HTML
-            part = MIMEText(html_content, "html")
-            msg.attach(part)
-            
-            # Send via Gmail SMTP
-            async with aiosmtplib.SMTP(hostname="smtp.gmail.com", port=587) as smtp:
-                await smtp.login(self.sender_email, self.sender_password) # type: ignore
-                await smtp.sendmail(self.sender_email, recipient_email, msg.as_string()) # type: ignore
-            
-            logger.info(f"✅ Email sent to {recipient_email}: {subject}")
-            return True
+        max_retries = 3
+        retry_delay = 2  # seconds
         
-        except Exception as e:
-            logger.error(f"❌ Email failed to {recipient_email}: {str(e)}")
-            return False
+        for attempt in range(max_retries):
+            try:
+                # Create message
+                msg = MIMEMultipart("alternative")
+                msg["Subject"] = subject
+                msg["From"] = f"{self.sender_name} <{self.sender_email}>"
+                msg["To"] = recipient_email
+                
+                # Attach HTML
+                part = MIMEText(html_content, "html")
+                msg.attach(part)
+                
+                # Send via Gmail SMTP with longer timeout
+                print(f"📧 Attempt {attempt + 1}/{max_retries} to send email to {recipient_email}...")
+                async with aiosmtplib.SMTP(
+                    hostname="smtp.gmail.com",
+                    port=587,
+                    timeout=30  # INCREASED TIMEOUT FROM DEFAULT
+                ) as smtp:
+                    await smtp.login(self.sender_email, self.sender_password) # type: ignore
+                    await smtp.sendmail(self.sender_email, recipient_email, msg.as_string()) # type: ignore
+                
+                logger.info(f"Email sent to {recipient_email}: {subject}")
+                print(f"✅ Email successfully sent to {recipient_email}")
+                return True
+                
+            except Exception as e:
+                error_msg = str(e)
+                logger.error(f"❌ Email failed to {recipient_email} (attempt {attempt + 1}): {error_msg}")
+                print(f"❌ Email error (attempt {attempt + 1}): {error_msg}")
+                
+                # Retry if not last attempt and is timeout-related
+                if attempt < max_retries - 1 and ("timeout" in error_msg.lower() or "timed out" in error_msg.lower()):
+                    import asyncio
+                    print(f"⏳ Retrying in {retry_delay} seconds...")
+                    await asyncio.sleep(retry_delay)
+                else:
+                    logger.error(f"❌ Email failed permanently to {recipient_email}: {error_msg}")
+                    return False
+        
+        return False
     
     async def send_welcome_email(self, user_email: str, user_name: str, passcode: str) -> bool:
         """Send welcome email with passcode"""
