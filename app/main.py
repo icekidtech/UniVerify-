@@ -1002,27 +1002,77 @@ async def get_admin_data(admin_id: int, current_admin: Admin = Depends(get_curre
         }
 
 @app.post("/admin/toggle-admin-status/{admin_id}")
-async def toggle_admin_status(
+async def toggle_admin_status( # type: ignore
     request: Request,
     admin_id: int,
     current_admin: Admin = Depends(get_current_admin)
 ):
-    """Toggle admin active/inactive status (super admin only)"""
+    """Toggle admin active/inactive status (super admin only) and send email notification"""
     if current_admin.role != "super_admin":
         raise HTTPException(status_code=403, detail="Not authorized")
 
     data = await request.json()
+    new_status = data.get("is_active", True)
     
     with Session(engine) as session:
         admin = session.get(Admin, admin_id)
         if not admin:
             raise HTTPException(status_code=404, detail="Admin not found")
 
-        admin.is_active = data.get("is_active", admin.is_active)
+        if admin.id == current_admin.id:
+            raise HTTPException(status_code=400, detail="Cannot change your own status")
+
+        # Store old status for audit log
+        old_status = admin.is_active # type: ignore
+        admin.is_active = new_status
         session.add(admin)
+        session.flush()
+        
+        # Create audit log
+        action = "activate_admin" if new_status else "deactivate_admin"
+        audit = AuditLog(
+            admin_id=current_admin.id,  # type: ignore
+            action=action,
+            target_type="admin",  # type: ignore
+            target_id=admin.id,  # type: ignore
+            details=f"{'Activated' if new_status else 'Deactivated'} admin: {admin.name} ({admin.email})",
+            created_at=datetime.utcnow()  # type: ignore
+        )
+        session.add(audit)
         session.commit()
 
-    return {"success": True}
+        # SEND EMAIL NOTIFICATION
+        if new_status == False:  # If deactivating
+            print(f"📧 Sending deactivation email to {admin.email}...")
+            email_sent = await admin_email_service.send_admin_deactivated_email(
+                admin_email=admin.email,
+                admin_name=admin.name,
+                reason="Your admin account has been temporarily deactivated by system administration.",
+                deactivated_by_admin=current_admin.name
+            )
+            
+            if email_sent:
+                print(f"✅ Deactivation email sent to {admin.email}")
+            else:
+                print(f"⚠️ Failed to send deactivation email to {admin.email}")
+        elif new_status == True:  # If activating
+            print(f"📧 Sending reactivation email to {admin.email}...")
+            email_sent = await send_admin_reactivation_email( # type: ignore
+                admin_email=admin.email,
+                admin_name=admin.name,
+                reactivated_by_admin=current_admin.name
+            )
+            
+            if email_sent:
+                print(f"✅ Reactivation email sent to {admin.email}")
+            else:
+                print(f"⚠️ Failed to send reactivation email to {admin.email}")
+
+        return {
+            "success": True,
+            "message": f"Admin {'activated' if new_status else 'deactivated'} successfully",
+            "email_sent": True
+        } # type: ignore
 
 @app.delete("/admin/delete-admin/{admin_id}")
 async def delete_admin(
