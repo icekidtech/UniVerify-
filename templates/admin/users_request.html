@@ -33,7 +33,7 @@
                 <td>{{ student.phone }}</td>
                 <td>
                     {% if student.photo_path %}
-                        <a href="{{ student.photo_path }}" target="_blank" class="btn btn-sm btn-info">
+                        <a href="{{ student.photo_path }}" target="_blank" class="btn-view-photo">
                             👁️ View Photo
                         </a>
                     {% else %}
@@ -121,6 +121,32 @@
         border: none;
         font-size: 24px;
         cursor: pointer;
+    }
+
+    /* ADD THIS STYLE FOR VIEW PHOTO BUTTON */
+    .btn-view-photo {
+        background-color: #003366;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 5px;
+        text-decoration: none;
+        display: inline-block;
+        font-weight: 600;
+        font-size: 13px;
+        transition: background-color 0.3s, transform 0.2s;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-view-photo:hover {
+        background-color: #002244;
+        transform: translateY(-2px);
+        text-decoration: none;
+    }
+
+    .btn-view-photo:visited {
+        color: white;
+        text-decoration: none;
     }
 </style>
 
