@@ -8,6 +8,11 @@
     <h2>Pending Student Requests</h2>
 </div>
 
+<!-- ADD THIS SUCCESS MESSAGE DIV AT THE TOP (after the dashboard-title) -->
+<div id="success-message" class="alert alert-success" style="display: none; margin-bottom: 20px;">
+     <span id="success-text">Student approved successfully!</span>
+</div>
+
 <div class="overview" style="margin: 0;">
     <table>
         <thead>
@@ -41,7 +46,8 @@
                     {% endif %}
                 </td>
                 <td>
-                    <form style="display: inline;" action="/admin/approve/{{ student.id }}" method="post">
+                    <!-- UPDATE THE APPROVE FORM -->
+                    <form style="display: inline;" onsubmit="handleApprove(event, {{ student.id }})">
                         <button type="submit" class="btn btn-sm btn-success action-confirm">Approve</button>
                     </form>
                     <button onclick="openRejectionModal({{ student.id }})" class="btn-danger">Reject</button>
@@ -148,10 +154,60 @@
         color: white;
         text-decoration: none;
     }
+
+    /* ADD THIS STYLE FOR SUCCESS MESSAGE */
+    .alert {
+        padding: 15px 20px;
+        border-radius: 5px;
+        font-weight: 500;
+    }
+    
+    .alert-success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
 </style>
 
 <script>
     let currentRejectStudentId = null;
+    
+    // NEW FUNCTION FOR APPROVE WITH AUTO-RELOAD
+    async function handleApprove(event, studentId) {
+        event.preventDefault();
+        
+        try {
+            const response = await fetch(`/admin/approve/${studentId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                // Show success message
+                const successDiv = document.getElementById('success-message');
+                const successText = document.getElementById('success-text');
+                successText.textContent = `${data.message || 'Student approved successfully!'}`;
+                successDiv.style.display = 'block';
+                
+                // Scroll to top to see message
+                window.scrollTo(0, 0);
+                
+                // Reload page after 2 seconds
+                setTimeout(() => {
+                    location.reload();
+                }, 2000);
+            } else {
+                alert(data.message || 'Error approving student');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('An error occurred while approving the student');
+        }
+    }
     
     function openRejectionModal(studentId) {
         currentRejectStudentId = studentId;
@@ -185,8 +241,19 @@
             const data = await response.json();
             
             if (data.success) {
-                alert('Application rejected and email sent to student');
-                location.reload();
+                // Show success message
+                const successDiv = document.getElementById('success-message');
+                const successText = document.getElementById('success-text');
+                successText.textContent = `${data.message || 'Application rejected and email sent to student'}`;
+                successDiv.style.display = 'block';
+                
+                // Scroll to top to see message
+                window.scrollTo(0, 0);
+                
+                // Reload page after 2 seconds
+                setTimeout(() => {
+                    location.reload();
+                }, 2000);
             } else {
                 alert(data.message || 'Error rejecting application');
             }
