@@ -131,6 +131,199 @@ class AdminEmailService:
             f"Admin Account Created - {role_display}",
             html_content
         )
+    
+    async def send_admin_deleted_email(
+        self,
+        admin_email: str,
+        admin_name: str,
+        reason: str = None, # type: ignore
+        deleted_by_admin: str = None # type: ignore
+    ) -> bool:
+        """Send admin deletion notification email"""
+        deleted_by_admin_section = f'<p><strong>Action by:</strong> {deleted_by_admin}</p>' if deleted_by_admin else ''
+        reason_section = f'<p><strong>Reason:</strong></p><p style="background-color: #fff; padding: 10px; border-radius: 3px; margin-top: 10px;">{reason}</p>' if reason else '<p><strong>Reason:</strong> Administrative decision</p>'
+        
+        html_content = f"""
+        <html>
+            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                <div style="max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9;">
+                    <div style="background-color: #dc2626; color: white; padding: 20px; text-align: center; border-radius: 5px 5px 0 0;">
+                        <h2>Admin Account Deactivated</h2>
+                    </div>
+                    
+                    <div style="padding: 30px; background-color: white; border-radius: 0 0 5px 5px;">
+                        <p>Hi <strong>{admin_name}</strong>,</p>
+                        
+                        <p>We are writing to inform you that your admin account has been <strong>deactivated</strong> from the Faculty of Computing Student Management System.</p>
+                        
+                        <div style="background-color: #f8d7da; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #dc2626;">
+                            <p><strong>Account Status:</strong> <span style="color: #dc2626; font-weight: bold;">DEACTIVATED</span></p>
+                            {deleted_by_admin_section}
+                            {reason_section}
+                        </div>
+                        
+                        <p><strong>What This Means:</strong></p>
+                        <ul>
+                            <li>Your admin access has been revoked</li>
+                            <li>You can no longer log in to the admin portal</li>
+                            <li>Your previous admin actions are preserved in audit logs</li>
+                            <li>You retain the ability to log in as a student if your student account still exists</li>
+                        </ul>
+                        
+                        <div style="background-color: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #ffc107;">
+                            <p><strong>📞 How to Appeal or Get More Information:</strong></p>
+                            <p>If you believe this action was taken in error or wish to provide additional context, please:</p>
+                            <ol style="margin: 10px 0; padding-left: 20px;">
+                                <li><strong>Reply to this email</strong> with your explanation or concerns</li>
+                                <li><strong>Contact the Director of Software</strong> via WhatsApp to lodge a formal complaint or appeal</li>
+                            </ol>
+                            <p style="margin-top: 15px; padding: 10px; background-color: #fff; border-radius: 3px;">
+                                <strong>Director of Software WhatsApp:</strong> Available upon request from the main office
+                            </p>
+                        </div>
+                        
+                        <p><strong>Important:</strong> Please ensure all pending tasks are handed over to the administration team. If you have access to sensitive files or documents, please notify the system administrator immediately.</p>
+                        
+                        <p>If you have any questions, feel free to reply to this email or contact the administration office.</p>
+                        
+                        <p>Best regards,<br><strong>Faculty of Computing Administration</strong></p>
+                    </div>
+                </div>
+            </body>
+        </html>
+        """
+        
+        return await self.send_email(
+            admin_email,
+            "Admin Account Deactivated - Faculty of Computing",
+            html_content
+        )
+    
+    async def send_admin_deactivated_email(
+        self,
+        admin_email: str,
+        admin_name: str,
+        reason: str = None,  # type: ignore
+        deactivated_by_admin: str = None  # type: ignore
+    ) -> bool:
+        """Send admin deactivation notification email"""
+        deactivated_by_admin_section = f'<p><strong>Action by:</strong> {deactivated_by_admin}</p>' if deactivated_by_admin else ''
+        reason_section = f'<p><strong>Reason:</strong></p><p style="background-color: #fff; padding: 10px; border-radius: 3px; margin-top: 10px;">{reason}</p>' if reason else '<p><strong>Reason:</strong> Temporary deactivation</p>'
+        
+        html_content = f"""
+        <html>
+            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                <div style="max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9;">
+                    <div style="background-color: #ff9800; color: white; padding: 20px; text-align: center; border-radius: 5px 5px 0 0;">
+                        <h2>Admin Account Deactivated</h2>
+                    </div>
+                    
+                    <div style="padding: 30px; background-color: white; border-radius: 0 0 5px 5px;">
+                        <p>Hi <strong>{admin_name}</strong>,</p>
+                        
+                        <p>We are writing to inform you that your admin account has been <strong>temporarily deactivated</strong> from the Faculty of Computing Student Management System.</p>
+                        
+                        <div style="background-color: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #ff9800;">
+                            <p><strong>Account Status:</strong> <span style="color: #ff9800; font-weight: bold;">DEACTIVATED (TEMPORARY)</span></p>
+                            {deactivated_by_admin_section}
+                            {reason_section}
+                        </div>
+                        
+                        <p><strong>What This Means:</strong></p>
+                        <ul>
+                            <li>Your admin access has been temporarily suspended</li>
+                            <li>You can no longer log in to the admin portal</li>
+                            <li>Your account can be reactivated by a super admin</li>
+                            <li>Your account data and audit logs are preserved</li>
+                            <li>You retain the ability to log in as a student if your student account still exists</li>
+                        </ul>
+                        
+                        <div style="background-color: #e8f5e9; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #28a745;">
+                            <p><strong>Good News!</strong></p>
+                            <p>This deactivation is <strong>temporary</strong>. Your account can be reactivated at any time by the administration.</p>
+                        </div>
+                        
+                        <div style="background-color: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #ffc107;">
+                            <p><strong>📞 How to Appeal or Get More Information:</strong></p>
+                            <p>If you believe this action was taken in error or wish to request reactivation, please:</p>
+                            <ol style="margin: 10px 0; padding-left: 20px;">
+                                <li><strong>Reply to this email</strong> with your explanation or appeal</li>
+                                <li><strong>Contact the Director of Software</strong> via WhatsApp to lodge a formal complaint or reactivation request</li>
+                            </ol>
+                            <p style="margin-top: 15px; padding: 10px; background-color: #fff; border-radius: 3px;">
+                                <strong>Director of Software WhatsApp:</strong> Available upon request from the main office
+                            </p>
+                        </div>
+                        
+                        <p>If you have any questions, feel free to reply to this email or contact the administration office.</p>
+                        
+                        <p>Best regards,<br><strong>Faculty of Computing Administration</strong></p>
+                    </div>
+                </div>
+            </body>
+        </html>
+        """
+        
+        return await self.send_email(
+            admin_email,
+            "Admin Account Deactivated - Faculty of Computing",
+            html_content
+        )
+    
+    async def send_admin_reactivation_email(
+        self,
+        admin_email: str,
+        admin_name: str,
+        reactivated_by_admin: str = None  # type: ignore
+    ) -> bool:
+        """Send admin reactivation notification email"""
+        html_content = f"""
+        <html>
+            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                <div style="max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9f9f9;">
+                    <div style="background-color: #28a745; color: white; padding: 20px; text-align: center; border-radius: 5px 5px 0 0;">
+                        <h2>✓ Admin Account Reactivated</h2>
+                    </div>
+                    
+                    <div style="padding: 30px; background-color: white; border-radius: 0 0 5px 5px;">
+                        <p>Hi <strong>{admin_name}</strong>,</p>
+                        
+                        <p>Great news! Your admin account has been <strong>reactivated</strong> in the Faculty of Computing Student Management System.</p>
+                        
+                        <div style="background-color: #d4edda; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #28a745;">
+                                <p><strong>Account Status:</strong> <span style="color: #28a745; font-weight: bold;">✓ ACTIVE</span></p>
+                                {f'<p><strong>Reactivated by:</strong> {reactivated_by_admin}</p>' if reactivated_by_admin else ''}
+                            </div>
+                        
+                        <p><strong>You can now:</strong></p>
+                        <ul>
+                            <li>Log in to the admin portal again</li>
+                            <li>Review and approve/reject student applications</li>
+                            <li>Manage user accounts and access</li>
+                            <li>Monitor system activities and audit logs</li>
+                        </ul>
+                        
+                        <p><strong>How to Log In:</strong></p>
+                        <ol>
+                            <li>Visit the admin portal</li>
+                            <li>Enter your email and password</li>
+                            <li>You will be logged into the admin dashboard</li>
+                        </ol>
+                        
+                        <p>If you encounter any issues accessing your account, please contact the system administrator at <strong>support@faculty.edu</strong></p>
+                        
+                        <p>Welcome back to the Faculty of Computing Administration Team!<br><strong>Faculty of Computing Administration</strong></p>
+                    </div>
+                </div>
+            </body>
+        </html>
+        """
+        
+        return await self.send_email(
+            admin_email,
+            "✓ Admin Account Reactivated - Faculty of Computing",
+            html_content
+        )
 
 # Global instance
 admin_email_service = AdminEmailService()
