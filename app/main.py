@@ -21,7 +21,7 @@ from io import BytesIO # type: ignore
 from contextlib import asynccontextmanager
 from sqlmodel import create_engine
 from app.services.cloudinary_storage import cloudinary_storage  # ← NEW
-from app.services.email_service import email_service  # ← ADD THIS
+from app.services.email_service import email_service  # ← Make sure this is imported
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -560,7 +560,8 @@ async def admin_requests(request: Request, current_admin: Admin = Depends(get_cu
     })
 
 @app.post("/admin/approve/{student_id}")
-async def approve_student(request: Request, student_id: int, current_admin: Admin = Depends(get_current_admin)):
+async def approve_student(request: Request, student_id: int, current_admin: Admin = Depends(get_current_admin)): # type: ignore
+    """Approve student registration and send email notification"""
     with Session(engine) as session:
         student = session.get(Student, student_id)
         if not student:
@@ -578,13 +579,28 @@ async def approve_student(request: Request, student_id: int, current_admin: Admi
             admin_id=current_admin.id,  # type: ignore
             action="approve",
             target_type="student",  # type: ignore
-            target_id=student.id,  # Change from target_student_id # type: ignore
-            details=f"Approved student: {student.name} ({student.reg_number})"  # ✅ Add details
+            target_id=student.id,   # type: ignore
+            details=f"Approved student: {student.name} ({student.reg_number})"
         )
         session.add(audit)
+        session.add(student)
         session.commit()
+        session.refresh(student)
 
-    return RedirectResponse(url="/admin/requests", status_code=303)
+        # SEND APPROVAL EMAIL
+        print(f"📧 Sending approval email to {student.email}...")
+        email_sent = await email_service.send_approval_email(student.email, student.name)
+        
+        if email_sent:
+            print(f"✅ Approval email sent to {student.email}")
+        else:
+            print(f"⚠️ Failed to send approval email to {student.email}")
+
+        return {
+            "success": True,
+            "message": "Student approved successfully",
+            "email_sent": email_sent
+        } # type: ignore
 
 @app.post("/admin/reject/{student_id}")
 async def reject_student(request: Request, student_id: int, current_admin: Admin = Depends(get_current_admin)):
