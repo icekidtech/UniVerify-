@@ -18,7 +18,7 @@ body {
     flex-direction: column;
 }
 
-/* Navbar */
+/* ===== NAVBAR - DESKTOP LAYOUT ===== */
 .navbar {
     background-color: #003366;
     color: #fff;
@@ -27,32 +27,46 @@ body {
     justify-content: space-between;
     align-items: center;
     flex-shrink: 0;
+    gap: 20px;
 }
 
-.navbar img {
-    height: 50px;
-    vertical-align: middle;
-    width: 60px;
+/* ✅ NAVBAR BRAND - FLEX LAYOUT */
+.navbar-brand {
     display: flex;
-    margin-right: 15px;
+    align-items: center;
+    gap: 15px;
+    flex: 1;
 }
 
-.navbar h1 {
+.navbar-brand img {
+    height: 50px;
+    width: auto;
+    display: block;
+    flex-shrink: 0;
+}
+
+.navbar-brand h1 {
     font-size: 28px;
     font-weight: bold;
     margin: 0;
     color: white;
+    white-space: nowrap;
 }
 
+/* ===== USER INFO - RIGHT SIDE ===== */
 .admin-user-info {
     display: flex;
-    gap: 20px;
+    gap: 15px;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .admin-name {
     color: white;
     font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
 }
 
 .logout-link {
@@ -62,10 +76,17 @@ body {
     padding: 8px 15px;
     border-radius: 4px;
     transition: background-color 0.3s;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-block;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
 .logout-link:hover {
     background-color: #b91c1c;
+    text-decoration: none;
 }
 
 /* Admin Container - Full Height */
@@ -345,12 +366,15 @@ body {
         padding: 12px 25px;
     }
 
-    .navbar img {
-        height: 45px;
-        width: 55px;
+    .navbar-brand {
+        gap: 12px;
     }
 
-    .navbar h1 {
+    .navbar-brand img {
+        height: 45px;
+    }
+
+    .navbar-brand h1 {
         font-size: 22px;
     }
 
@@ -360,6 +384,11 @@ body {
 
     .admin-name {
         font-size: 13px;
+    }
+
+    .logout-link {
+        padding: 6px 12px;
+        font-size: 12px;
     }
 
     .admin-sidebar {
@@ -431,7 +460,7 @@ body {
         padding: 15px;
     }
 
-    /* Hide navbar user info and logout on mobile */
+    /* Hide navbar user info on mobile */
     .admin-user-info {
         display: none;
     }
@@ -442,37 +471,42 @@ body {
         padding: 10px 15px;
     }
 
-    .navbar > div:first-child {
+    .navbar-brand {
         width: 100%;
-        display: flex;
-        align-items: center;
         gap: 10px;
     }
 
-    .navbar h1 {
+    .navbar-brand h1 {
         font-size: 18px;
     }
 
-    .navbar img {
+    .navbar-brand img {
         height: 40px;
-        width: 50px;
+    }
+
+    .admin-name {
+        display: none;
+    }
+
+    .logout-link {
+        display: none;
     }
 }
 
 @media (max-width: 480px) {
+    .navbar-brand h1 {
+        font-size: 16px;
+    }
+
+    .navbar-brand img {
+        height: 35px;
+        width: 45px;
+    }
+
     .mobile-nav-link {
         padding: 10px 5px;
         font-size: 11px;
         min-width: 60px;
-    }
-
-    .navbar h1 {
-        font-size: 16px;
-    }
-
-    .navbar img {
-        height: 35px;
-        width: 45px;
     }
 
     .admin-content {
