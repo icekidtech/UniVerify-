@@ -173,7 +173,8 @@
         }
         
         try {
-            const response = await fetch(`/admin/requests/${currentRejectStudentId}/reject`, {
+            // CHANGE THIS LINE - remove /requests from the path
+            const response = await fetch(`/admin/reject/${currentRejectStudentId}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
