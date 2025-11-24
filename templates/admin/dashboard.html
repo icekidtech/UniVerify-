@@ -12,19 +12,19 @@
 <div class="stats-container">
     <div class="card blue">
         <h3>Total Students</h3>
-        <p>{{ stats.total }}</p>
+        <p class="stat-number">{{ stats.total if stats else 0 }}</p>
     </div>
     <div class="card green">
         <h3>Approved Students</h3>
-        <p>{{ stats.approved }}</p>
+        <p class="stat-number">{{ stats.approved if stats else 0 }}</p>
     </div>
     <div class="card yellow">
         <h3>Pending Approvals</h3>
-        <p>{{ stats.pending }}</p>
+        <p class="stat-number">{{ stats.pending if stats else 0 }}</p>
     </div>
     <div class="card teal">
         <h3>Rejected Applications</h3>
-        <p>{{ stats.rejected }}</p>
+        <p class="stat-number">{{ stats.rejected if stats else 0 }}</p>
     </div>
 </div>
 
@@ -39,24 +39,19 @@
             </tr>
             <tr>
                 <td>Total Applications</td>
-                <td>{{ stats.total }}</td>
+                <td>{{ stats.total if stats else 0 }}</td>
             </tr>
             <tr>
                 <td>Approved Students</td>
-                <td>{{ stats.approved }}</td>
+                <td>{{ stats.approved if stats else 0 }}</td>
             </tr>
             <tr>
                 <td>Pending Applications</td>
-                <td>{{ stats.pending }}</td>
+                <td>{{ stats.pending if stats else 0 }}</td>
             </tr>
             <tr>
-                <td>System Status</td>
-                <td><span class="status connected">Operational</span></td>
-            </tr>
-            {% if admin.role == 'super_admin' %}
-            <tr>
-                <td>Admin Accounts</td>
-                <td>Active</td>
+                <td>Rejected Applications</td>
+                <td>{{ stats.rejected if stats else 0 }}</td>
             </tr>
             {% endif %}
         </table>
