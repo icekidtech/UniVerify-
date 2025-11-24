@@ -21,7 +21,8 @@ from io import BytesIO # type: ignore
 from contextlib import asynccontextmanager
 from sqlmodel import create_engine
 from app.services.cloudinary_storage import cloudinary_storage  # ← NEW
-from app.services.email_service import email_service  # ← Make sure this is imported
+from app.services.email_service import email_service  # Email notification service for normal user mails
+from app.services.admin_email_service import admin_email_service  # Email notification service for admin mails
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -1423,31 +1424,22 @@ async def create_admin_from_student(
 ):
     """Create admin account from existing student"""
     if current_admin.role != "super_admin":
-        raise HTTPException(status_code=403, detail="Only super admins can create admins")
-    
-    # Validate passwords match
+        raise HTTPException(status_code=403, detail="Not authorized")
+
     if password != confirm_password:
         return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
             "request": request,
-            "admin": current_admin,  # ← ADD THIS
+            "admin": current_admin,
             "error": "Passwords do not match"
         })
-    
-    # Validate password strength
-    if len(password) < 8:
-        return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
-            "request": request,
-            "admin": current_admin,  # ← ADD THIS
-            "error": "Password must be at least 8 characters long"
-        })
-    
+
     with Session(engine) as session:
         # Get the student
         student = session.get(Student, student_id)
         if not student:
             return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
                 "request": request,
-                "admin": current_admin,  # ← ADD THIS
+                "admin": current_admin,
                 "error": "Student not found"
             })
         
@@ -1459,7 +1451,7 @@ async def create_admin_from_student(
         if existing_admin:
             return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
                 "request": request,
-                "admin": current_admin,  # ← ADD THIS
+                "admin": current_admin,
                 "error": f"Email {student.email} is already in use as an admin account"
             })
         
@@ -1477,23 +1469,47 @@ async def create_admin_from_student(
         )
         
         session.add(new_admin)
-        session.flush()  # ✅ Generate ID without committing
+        session.flush()  # Generate ID without committing
         
-        # Now new_admin.id is populated
+        # Create audit log
         audit = AuditLog(
             admin_id=current_admin.id,  # type: ignore
             action="create_admin",
-            target_type="admin",
+            target_type="admin",  # type: ignore
             target_id=new_admin.id,  # type: ignore
             details=f"Created admin from student: {student.name} ({student.reg_number}) - Role: {role}",
             created_at=datetime.utcnow() # type: ignore
         )
         session.add(audit)
-        session.commit()  # ✅ Commit everything together
+        session.commit()
+        
+        # SEND ADMIN CREATION EMAIL
+        print(f"📧 Sending admin creation email to {new_admin.email}...")
+        email_sent = await admin_email_service.send_admin_created_email(
+            admin_email=new_admin.email,
+            admin_name=new_admin.name,
+            admin_role=role,
+            admin_password=password,
+            admin_passcode=passcode,
+            department=department # type: ignore
+        )
+        
+        if email_sent:
+            print(f"✅ Admin creation email sent to {new_admin.email}")
+        else:
+            print(f"⚠️ Failed to send admin creation email to {new_admin.email}")
         
         return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
             "request": request,
-            "admin": current_admin,  # ← ADD THIS LINE
+            "admin": current_admin,
+            "success": True,
+            "admin_name": new_admin.name,
+            "admin_email": new_admin.email,
+            "admin_role": role,
+            "admin_department": department or "N/A",
+            "admin_passcode": passcode,
+            "admin_password": password,
+            "email_sent": email_sent,
             "message": f"Admin account created successfully for {student.name}!",
             "message_type": "success"
         })
