@@ -8,51 +8,110 @@
     <h2>System Administration Dashboard</h2>
 </div>
 
-<!-- Top Stats -->
+<!-- Top Stats Cards -->
 <div class="stats-container">
+    <!-- Total Students Card -->
     <div class="card blue">
         <h3>Total Students</h3>
-        <p class="stat-number">{{ stats.total if stats else 0 }}</p>
+        <p class="stat-number">
+            {% if stats and stats.total is not none %}
+                {{ stats.total }}
+            {% else %}
+                0
+            {% endif %}
+        </p>
     </div>
+    
+    <!-- Approved Students Card -->
     <div class="card green">
         <h3>Approved Students</h3>
-        <p class="stat-number">{{ stats.approved if stats else 0 }}</p>
+        <p class="stat-number">
+            {% if stats and stats.approved is not none %}
+                {{ stats.approved }}
+            {% else %}
+                0
+            {% endif %}
+        </p>
     </div>
+    
+    <!-- Pending Approvals Card -->
     <div class="card yellow">
         <h3>Pending Approvals</h3>
-        <p class="stat-number">{{ stats.pending if stats else 0 }}</p>
+        <p class="stat-number">
+            {% if stats and stats.pending is not none %}
+                {{ stats.pending }}
+            {% else %}
+                0
+            {% endif %}
+        </p>
     </div>
+    
+    <!-- Rejected Applications Card -->
     <div class="card teal">
         <h3>Rejected Applications</h3>
-        <p class="stat-number">{{ stats.rejected if stats else 0 }}</p>
+        <p class="stat-number">
+            {% if stats and stats.rejected is not none %}
+                {{ stats.rejected }}
+            {% else %}
+                0
+            {% endif %}
+        </p>
     </div>
 </div>
 
-<!-- System Overview and Recent Activities -->
+<!-- System Overview Table -->
 <div class="system-section">
     <div class="overview">
         <h4>System Overview</h4>
         <table>
-            <tr>
-                <th>Metric</th>
-                <th>Value</th>
-            </tr>
-            <tr>
-                <td>Total Applications</td>
-                <td>{{ stats.total if stats else 0 }}</td>
-            </tr>
-            <tr>
-                <td>Approved Students</td>
-                <td>{{ stats.approved if stats else 0 }}</td>
-            </tr>
-            <tr>
-                <td>Pending Applications</td>
-                <td>{{ stats.pending if stats else 0 }}</td>
-            </tr>
-            <tr>
-                <td>Rejected Applications</td>
-                <td>{{ stats.rejected if stats else 0 }}</td>
-            </tr>
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Total Applications</td>
+                    <td>
+                        {% if stats and stats.total is not none %}
+                            {{ stats.total }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td>Approved Students</td>
+                    <td>
+                        {% if stats and stats.approved is not none %}
+                            {{ stats.approved }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td>Pending Applications</td>
+                    <td>
+                        {% if stats and stats.pending is not none %}
+                            {{ stats.pending }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td>Rejected Applications</td>
+                    <td>
+                        {% if stats and stats.rejected is not none %}
+                            {{ stats.rejected }}
+                        {% else %}
+                            0
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
         </table>
     </div>
 </div>

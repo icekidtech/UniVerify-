@@ -154,44 +154,73 @@ body {
 /* Top Stats Cards */
 .stats-container {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
     gap: 20px;
-    padding: 0 40px;
-    margin-bottom: 30px;
+    margin: 30px 0;
 }
 
 .card {
+    background: white;
     border-radius: 8px;
-    padding: 20px;
-    color: #fff;
+    padding: 25px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     text-align: center;
+    transition: transform 0.3s, box-shadow 0.3s;
+    border-left: 5px solid #003366;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .card h3 {
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
-    margin-bottom: 8px;
+    color: #666;
+    margin: 0 0 15px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
-.card p {
-    font-size: 28px;
-    font-weight: bold;
+.card .stat-number {
+    font-size: 48px;
+    font-weight: 700;
+    margin: 0;
+    color: #003366;
 }
 
-.card-total {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+/* ✅ CARD COLOR VARIANTS */
+.card.blue {
+    border-left-color: #003366;
 }
 
-.card-approved {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+.card.blue .stat-number {
+    color: #003366;
 }
 
-.card-pending {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+.card.green {
+    border-left-color: #28a745;
 }
 
-.card-rejected {
-    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+.card.green .stat-number {
+    color: #28a745;
+}
+
+.card.yellow {
+    border-left-color: #ffc107;
+}
+
+.card.yellow .stat-number {
+    color: #ff9800;
+}
+
+.card.teal {
+    border-left-color: #17a2b8;
+}
+
+.card.teal .stat-number {
+    color: #17a2b8;
 }
 
 /* Quick Links Section */
@@ -224,19 +253,18 @@ body {
 
 /* System Overview Section */
 .system-section {
-    background-color: white;
+    background: white;
     border-radius: 8px;
-    padding: 20px;
-    margin-bottom: 20px;
+    padding: 30px;
+    margin-top: 30px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .system-section h4 {
+    margin: 0 0 20px 0;
     color: #003366;
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 15px;
-    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
 }
 
 /* System Overview Table */
@@ -252,23 +280,30 @@ body {
     background: white;
 }
 
-.overview th {
+.overview table thead {
     background-color: #003366;
     color: white;
-    padding: 12px;
+}
+
+.overview table th {
+    padding: 15px;
     text-align: left;
     font-weight: 600;
-    font-size: 14px;
+    border: 1px solid #ddd;
 }
 
-.overview td {
-    padding: 12px;
-    border-bottom: 1px solid #e0e0e0;
-    font-size: 14px;
+.overview table td {
+    padding: 12px 15px;
+    border: 1px solid #f0f0f0;
+    border-bottom: 1px solid #ddd;
 }
 
-.overview tr:hover {
-    background-color: #f5f5f5;
+.overview table tr:hover {
+    background-color: #f9f9f9;
+}
+
+.overview table tbody tr:last-child td {
+    border-bottom: 1px solid #ddd;
 }
 
 /* Quick Actions */
