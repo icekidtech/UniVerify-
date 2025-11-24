@@ -8,6 +8,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/settings.css">
+<link rel="stylesheet" href="/static/css/community_rules.css">
 {% endblock %}
 
 {% block content %}
@@ -78,6 +79,15 @@
       <h3>Passcode Management</h3>
       <p>Your passcode is used to log in to the system. Keep it safe and secure.</p>
       <button class="btn btn-warning" onclick="regeneratePasscode()">Regenerate Passcode</button>
+    </div>
+  {% endif %}
+
+  <!-- Community Guidelines Section (Student Only) -->
+  {% if user_type == 'student' %}
+    <div class="settings-section">
+      <h3>Community Guidelines</h3>
+      <p>Please review and follow our community do's and don'ts:</p>
+      {% include "components/community_rules.html" %}
     </div>
   {% endif %}
 

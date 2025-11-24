@@ -4,6 +4,7 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/dashboard_groups.css">
+<link rel="stylesheet" href="/static/css/community_rules.css">
 {% endblock %}
 
 {% block content %}
@@ -24,7 +25,19 @@
     {% endif %}
 </div>
 
-{% if user.status == "approved" %}
+<!-- SHOW RULES FOR PENDING USERS -->
+{% if user.status == "pending" %}
+    <div class="pending-message">
+        <h4>📋 Your Account is Pending Approval</h4>
+        <p>Your registration is being reviewed by our administrators. Please check back later.</p>
+        <p>In the meantime, please review the community guidelines below:</p>
+    </div>
+    
+    <!-- INCLUDE RULES COMPONENT -->
+    {% include "components/community_rules.html" %}
+
+<!-- SHOW RULES FOR APPROVED USERS -->
+{% elif user.status == "approved" %}
     <div class="dashboard-links-section">
         <h3>Your WhatsApp Group Links</h3>
         {% if links %}
@@ -61,10 +74,16 @@
             </div>
         {% endif %}
     </div>
-{% elif user.status == "pending" %}
-    <div class="pending-message">
-        <h4>Pending Approval</h4>
-        <p>Your registration is pending approval. Please check back later.</p>
+    
+    <!-- INCLUDE RULES COMPONENT FOR APPROVED USERS -->
+    {% include "components/community_rules.html" %}
+
+{% elif user.status == "rejected" %}
+    <div class="rejected-message">
+        <h4>❌ Application Rejected</h4>
+        <p>Your registration application has been rejected.</p>
+        <p>Please contact the Director of Software: <a href="mailto:edwinidopise@gmail.com">edwinidopise@gmail.com</a></p>
     </div>
 {% endif %}
+
 {% endblock %}
