@@ -1135,13 +1135,18 @@ async def add_whatsapp_group(
 ):
     """Add a new WhatsApp group (admin/super_admin only)"""
     
+    # STORE admin details BEFORE entering session
+    admin_id = current_admin.id
+    admin_role = current_admin.role
+    admin_series_id = current_admin.series_id
+    
     # Permission check: only super_admin can create global groups
-    if access_level == "global" and current_admin.role != "super_admin":
+    if access_level == "global" and admin_role != "super_admin":
         raise HTTPException(status_code=403, detail="Only Super Admin can create global groups")
     
     # Permission check: admin can only create groups for their series
-    if access_level == "series" and current_admin.role == "admin":
-        if series_id != current_admin.series_id:
+    if access_level == "series" and admin_role == "admin":
+        if series_id != admin_series_id:
             raise HTTPException(status_code=403, detail="You can only manage groups for your series")
     
     with Session(engine) as session:
@@ -1159,26 +1164,32 @@ async def add_whatsapp_group(
             series_id=series_id if access_level != "global" else None,
             department=department if access_level == "department" else None,
             description=description,
-            icon_emoji=icon_emoji,
-            created_by=current_admin.id,
-            is_active=True
+            icon_emoji=icon_emoji or "📱",
+            is_active=True,
+            created_by=admin_id  # Use stored admin_id, not current_admin.id
         )
         
         session.add(new_group)
+        session.flush()
+        group_id = new_group.id
         session.commit()
         
-        # Log audit
+        # Create audit log
         audit = AuditLog(
-            admin_id=current_admin.id, # type: ignore
-            action="add_group",
-            target_type="whatsapp_group",
-            target_id=new_group.id, # type: ignore
-            details=f"Created group: {name} (access_level: {access_level})"
+            admin_id=admin_id,   # type: ignore
+            action="create_group",
+            target_type="whatsapp_group",  # type: ignore
+            target_id=group_id,  # type: ignore
+            details=f"Created WhatsApp group: {name} (Access: {access_level})",
+            created_at=datetime.utcnow()  # type: ignore
         )
         session.add(audit)
         session.commit()
+        
+        print(f"WhatsApp group created: {name} (ID: {group_id})")
     
-    return RedirectResponse(url="/admin/manage-groups", status_code=303)
+    # Redirect OUTSIDE session
+    return RedirectResponse(url="/admin/manage-groups?success=Group created successfully", status_code=303)
 
 @app.get("/admin/get-group/{group_id}")
 async def get_group_data( # type: ignore
@@ -1268,12 +1279,16 @@ async def update_whatsapp_group(
     return RedirectResponse(url="/admin/manage-groups", status_code=303)
 
 @app.post("/admin/delete-group/{group_id}")
-async def delete_whatsapp_group(
-    request: Request,
+async def delete_whatsapp_group( # type: ignore
     group_id: int,
     current_admin: Admin = Depends(get_current_admin)
 ):
-    """Delete/deactivate WhatsApp group (admin/super_admin only)"""
+    """Delete WhatsApp group"""
+    
+    # Store admin details before session
+    admin_id = current_admin.id # type: ignore
+    admin_role = current_admin.role
+    admin_series_id = current_admin.series_id
     
     with Session(engine) as session:
         group = session.get(WhatsAppGroup, group_id)
@@ -1281,30 +1296,35 @@ async def delete_whatsapp_group(
             raise HTTPException(status_code=404, detail="Group not found")
         
         # Permission check
-        if group.access_level == "global" and current_admin.role != "super_admin":
-            raise HTTPException(status_code=403, detail="Not authorized to delete this group")
+        if group.access_level == "global" and admin_role != "super_admin":
+            raise HTTPException(status_code=403, detail="Only Super Admin can delete global groups")
         
-        if group.access_level == "series" and current_admin.role == "admin":
-            if group.series_id != current_admin.series_id:
-                raise HTTPException(status_code=403, detail="Not authorized to delete this group")
+        if group.access_level == "series" and admin_role == "admin":
+            if group.series_id != admin_series_id:
+                raise HTTPException(status_code=403, detail="You can only manage groups for your series")
         
-        # Soft delete (mark as inactive instead of removing)
-        group.is_active = False
-        session.add(group)
-        session.commit()
+        group_name = group.name
         
-        # Log audit
+        # Create audit log before deletion
         audit = AuditLog(
             admin_id=current_admin.id, # type: ignore
             action="delete_group",
-            target_type="whatsapp_group",
-            target_id=group.id, # type: ignore
-            details=f"Deleted group: {group.name}"
+            target_type="whatsapp_group",  # type: ignore
+            target_id=group_id,  # type: ignore
+            details=f"Deleted WhatsApp group: {group_name}",
+            created_at=datetime.utcnow()  # type: ignore
         )
         session.add(audit)
+        
+        session.delete(group)
         session.commit()
+        
+        print(f"✅ WhatsApp group deleted: {group_name}")
     
-    return RedirectResponse(url="/admin/manage-groups", status_code=303)
+    return {
+        "success": True,
+        "message": "Group deleted successfully"
+    } # type: ignore
 
 @app.get("/admin/groups-list")
 async def get_groups_list(current_admin: Admin = Depends(get_current_admin)) -> dict: # type: ignore
