@@ -17,7 +17,7 @@
     <!-- User Photo Section -->
     <div class="photo-section">
       {% if user.photo_path %}
-        <img src="/{{ user.photo_path }}" alt="{{ user.name }}" class="user-photo">
+        <img src="{{ user.photo_path }}" alt="{{ user.name }}" class="user-photo">
       {% else %}
         <div class="user-photo placeholder">
           <span>No Photo</span>
