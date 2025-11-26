@@ -54,7 +54,7 @@ class CloudinaryStorageService:
             sanitized_reg = reg_number.replace('/', '_').replace('\\', '_')
             public_id = f"univerify/students/{sanitized_reg}/{file_name.split('.')[0]}"
             
-            print(f"📤 Uploading to Cloudinary...")
+            print(f"📤 Uploading photo to Cloudinary...")
             print(f"   File: {file_name}")
             print(f"   Size: {len(file_bytes)} bytes")
             print(f"   Public ID: {public_id}")
@@ -74,14 +74,67 @@ class CloudinaryStorageService:
             )
             
             url = response['secure_url'] # type: ignore
-            print(f"✅ Upload successful!")
+            print(f"✅ Photo upload successful!")
             print(f"   URL: {url}")
             
             return url # type: ignore
             
         except Exception as e:
-            print(f"❌ Upload failed: {type(e).__name__}: {str(e)}")
-            logger.error(f"Upload error: {str(e)}", exc_info=True)
+            print(f"❌ Photo upload failed: {type(e).__name__}: {str(e)}")
+            logger.error(f"Photo upload error: {str(e)}", exc_info=True)
+            return None
+
+    # NEW: Upload documents (PDF/Images for admission proof)
+    def upload_document(
+        self,
+        file_bytes: bytes,
+        file_name: str,
+        reg_number: str
+    ) -> Optional[str]:
+        """Upload admission proof document to Cloudinary"""
+        if not self.configured:
+            print("❌ Cloudinary not configured - cannot upload")
+            return None
+        
+        try:
+            sanitized_reg = reg_number.replace('/', '_').replace('\\', '_')
+            
+            # Determine resource type based on file extension
+            file_ext = file_name.split('.')[-1].lower()
+            if file_ext == 'pdf':
+                resource_type = "raw"
+            else:
+                resource_type = "image"
+            
+            public_id = f"univerify/admission_proofs/{sanitized_reg}/{file_name.split('.')[0]}"
+            
+            print(f"📤 Uploading admission proof to Cloudinary...")
+            print(f"   File: {file_name}")
+            print(f"   Size: {len(file_bytes)} bytes")
+            print(f"   Type: {resource_type}")
+            print(f"   Public ID: {public_id}")
+            
+            # Convert bytes to file-like object
+            file_stream = io.BytesIO(file_bytes)
+            
+            # Upload to Cloudinary
+            response = cloudinary.uploader.upload( # type: ignore
+                file_stream,
+                public_id=public_id,
+                resource_type=resource_type,
+                folder="univerify/admission_proofs",
+                overwrite=False
+            )
+            
+            url = response['secure_url'] # type: ignore
+            print(f"✅ Admission proof upload successful!")
+            print(f"   URL: {url}")
+            
+            return url # type: ignore
+            
+        except Exception as e:
+            print(f"❌ Admission proof upload failed: {type(e).__name__}: {str(e)}")
+            logger.error(f"Admission proof upload error: {str(e)}", exc_info=True)
             return None
 
 # Global instance
