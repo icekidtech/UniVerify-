@@ -7,6 +7,40 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/global.css">
     <link rel="stylesheet" href="/static/css/auth.css">
+    <style>
+        .file-upload-group {
+            border: 2px dashed #ccc;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .file-upload-group:hover {
+            border-color: #007bff;
+            background-color: #f8f9fa;
+        }
+        .file-upload-group.dragover {
+            border-color: #007bff;
+            background-color: #e7f3ff;
+        }
+        .file-preview {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+        .gender-options {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .gender-radio {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
 </head>
 <body>
     <div class="auth-container">
@@ -28,29 +62,34 @@
                 </div>
             {% endif %}
 
-            <form action="/register" method="post" enctype="multipart/form-data">
+            <form action="/register" method="post" enctype="multipart/form-data" id="registrationForm">
+                <!-- Full Name -->
                 <div class="form-group">
-                    <label for="name">Full Name</label>
+                    <label for="name">Full Name *</label>
                     <input type="text" class="form-control" id="name" name="name" required>
                 </div>
 
+                <!-- Email -->
                 <div class="form-group">
-                    <label for="email">Email Address (gmail.com only)</label>
+                    <label for="email">Email Address (gmail.com only) *</label>
                     <input type="email" class="form-control" id="email" name="email" placeholder="your.email@gmail.com" required>
                 </div>
 
+                <!-- Phone -->
                 <div class="form-group">
-                    <label for="phone">Phone Number</label>
+                    <label for="phone">Phone Number *</label>
                     <input type="tel" class="form-control" id="phone" name="phone" placeholder="+234XXXXXXXXXX" required>
                 </div>
 
+                <!-- Registration Number -->
                 <div class="form-group">
-                    <label for="reg_number">Registration Number</label>
+                    <label for="reg_number">Registration Number *</label>
                     <input type="text" class="form-control" id="reg_number" name="reg_number" placeholder="e.g., 24/SC/CO/1234" required>
                 </div>
 
+                <!-- Department -->
                 <div class="form-group">
-                    <label for="department">Department</label>
+                    <label for="department">Department *</label>
                     <select class="form-control" id="department" name="department" required>
                         <option value="">Select Department</option>
                         <option value="Software Engineering">Software Engineering</option>
@@ -61,10 +100,49 @@
                     </select>
                 </div>
 
+                <!-- NEW: Gender Selection -->
                 <div class="form-group">
-                    <label for="photo">Recent Photo (JPEG/PNG, less than 2MB)</label>
-                    <input type="file" class="form-control" id="photo" name="photo" accept="image/*" required>
-                    <small class="text-muted">Face must be clearly visible</small>
+                    <label>Gender *</label>
+                    <div class="gender-options">
+                        <label class="gender-radio">
+                            <input type="radio" name="gender" value="Male" required>
+                            <span>Male</span>
+                        </label>
+                        <label class="gender-radio">
+                            <input type="radio" name="gender" value="Female" required>
+                            <span>Female</span>
+                        </label>
+                        <label class="gender-radio">
+                            <input type="radio" name="gender" value="Other" required>
+                            <span>Other</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Recent Photo -->
+                <div class="form-group">
+                    <label for="photo">Recent Photo (JPEG/PNG, less than 2MB) *</label>
+                    <div class="file-upload-group" id="photoUpload">
+                        <input type="file" class="form-control" id="photo" name="photo" accept="image/*" required style="display:none;">
+                        <div id="photoPlaceholder">
+                            📷 Click to upload or drag and drop<br>
+                            <small>PNG or JPEG, face must be clearly visible</small>
+                        </div>
+                        <div id="photoPreview" class="file-preview" style="display:none;"></div>
+                    </div>
+                </div>
+
+                <!-- NEW: Proof of Admission -->
+                <div class="form-group">
+                    <label for="proof_of_admission">Proof of Admission (PDF/JPEG/PNG, less than 5MB) *</label>
+                    <div class="file-upload-group" id="admissionUpload">
+                        <input type="file" class="form-control" id="proof_of_admission" name="proof_of_admission" accept=".pdf,.jpg,.jpeg,.png" required style="display:none;">
+                        <div id="admissionPlaceholder">
+                            📄 Click to upload or drag and drop<br>
+                            <small>Your admission letter from University of Uyo (PDF or image)</small>
+                        </div>
+                        <div id="admissionPreview" class="file-preview" style="display:none;"></div>
+                    </div>
                 </div>
 
                 <button type="submit" class="form-submit-btn">Submit Registration</button>
@@ -76,5 +154,91 @@
             </div>
         </div>
     </div>
+
+    <script>
+        // Photo upload handling
+        const photoUpload = document.getElementById('photoUpload');
+        const photoInput = document.getElementById('photo');
+        const photoPlaceholder = document.getElementById('photoPlaceholder');
+        const photoPreview = document.getElementById('photoPreview');
+
+        photoUpload.addEventListener('click', () => photoInput.click());
+        photoUpload.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            photoUpload.classList.add('dragover');
+        });
+        photoUpload.addEventListener('dragleave', () => photoUpload.classList.remove('dragover'));
+        photoUpload.addEventListener('drop', (e) => {
+            e.preventDefault();
+            photoUpload.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) {
+                photoInput.files = e.dataTransfer.files;
+                handlePhotoChange();
+            }
+        });
+
+        photoInput.addEventListener('change', handlePhotoChange);
+
+        function handlePhotoChange() {
+            const file = photoInput.files[0];
+            if (file) {
+                if (file.size > 2 * 1024 * 1024) {
+                    alert('Photo must be less than 2MB');
+                    photoInput.value = '';
+                    return;
+                }
+                photoPlaceholder.style.display = 'none';
+                photoPreview.textContent = `✓ ${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+                photoPreview.style.display = 'block';
+            }
+        }
+
+        // Proof of Admission upload handling
+        const admissionUpload = document.getElementById('admissionUpload');
+        const admissionInput = document.getElementById('proof_of_admission');
+        const admissionPlaceholder = document.getElementById('admissionPlaceholder');
+        const admissionPreview = document.getElementById('admissionPreview');
+
+        admissionUpload.addEventListener('click', () => admissionInput.click());
+        admissionUpload.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            admissionUpload.classList.add('dragover');
+        });
+        admissionUpload.addEventListener('dragleave', () => admissionUpload.classList.remove('dragover'));
+        admissionUpload.addEventListener('drop', (e) => {
+            e.preventDefault();
+            admissionUpload.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) {
+                admissionInput.files = e.dataTransfer.files;
+                handleAdmissionChange();
+            }
+        });
+
+        admissionInput.addEventListener('change', handleAdmissionChange);
+
+        function handleAdmissionChange() {
+            const file = admissionInput.files[0];
+            if (file) {
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('Proof of admission must be less than 5MB');
+                    admissionInput.value = '';
+                    return;
+                }
+                admissionPlaceholder.style.display = 'none';
+                admissionPreview.textContent = `✓ ${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+                admissionPreview.style.display = 'block';
+            }
+        }
+
+        // Form validation
+        document.getElementById('registrationForm').addEventListener('submit', function(e) {
+            const gender = document.querySelector('input[name="gender"]:checked');
+            if (!gender) {
+                e.preventDefault();
+                alert('Please select a gender');
+                return false;
+            }
+        });
+    </script>
 </body>
 </html>
