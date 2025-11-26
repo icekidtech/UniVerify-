@@ -140,9 +140,9 @@ async def register(
     phone: str = Form(...),
     reg_number: str = Form(...),
     department: str = Form(...),
-    gender: str = Form(...),  # NEW
+    gender: str = Form(...),
     photo: UploadFile = File(...),
-    proof_of_admission: UploadFile = File(...),  # NEW
+    proof_of_admission: UploadFile = File(...),
 ):
     """Register student with photo and proof of admission to Cloudinary"""
     errors = []
@@ -275,7 +275,12 @@ async def register(
     email_sent = False
     try:
         print(f"📧 Sending registration email to {email}...")
-        email_sent = await email_service.send_registration_email(email, name, passcode) # type: ignore
+        # CHANGE: Use send_welcome_email instead of send_registration_email
+        email_sent = await email_service.send_welcome_email(email, name, passcode)
+        if email_sent:
+            print(f"✅ Registration email sent to {email}")
+        else:
+            print(f"⚠️ Failed to send registration email to {email}")
     except Exception as e:
         print(f"⚠️ Email error: {str(e)}")
 
@@ -287,7 +292,7 @@ async def register(
             "name": name,
             "email": email,
             "passcode": passcode,
-            "gender": gender,  # NEW
+            "gender": gender,
             "email_sent": email_sent,
             "note": "If you don't receive the email, check your spam folder or contact support."
         }
