@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Registration - Faculty of Computing Student Management System</title>
+    <link rel="icon" type="image/x-icon" href="/static/images/favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/global.css">
     <link rel="stylesheet" href="/static/css/auth.css">
@@ -40,6 +41,19 @@
             align-items: center;
             gap: 8px;
         }
+        .section-divider {
+            border-top: 2px solid #e9ecef;
+            margin: 25px 0 20px 0;
+            padding-top: 20px;
+        }
+        .section-label {
+            font-weight: 600;
+            color: #003366;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
     </style>
 </head>
 <body>
@@ -52,9 +66,9 @@
             <p class="subtitle">Create your account to access the portal</p>
             
             {% if errors %}
-                <div class="error-message">
-                    <strong>Please correct the following errors:</strong>
-                    <ul>
+                <div class="alert alert-danger" role="alert">
+                    <strong>⚠️ Please correct the following errors:</strong>
+                    <ul style="margin-bottom: 0; padding-left: 20px;">
                         {% for error in errors %}
                             <li>{{ error }}</li>
                         {% endfor %}
@@ -63,35 +77,48 @@
             {% endif %}
 
             <form action="/register" method="post" enctype="multipart/form-data" id="registrationForm">
+                <!-- BASIC INFORMATION SECTION -->
+                <div class="section-label">📋 Basic Information</div>
+
                 <!-- Full Name -->
                 <div class="form-group">
                     <label for="name">Full Name *</label>
-                    <input type="text" class="form-control" id="name" name="name" required>
+                    <input type="text" class="form-control" id="name" name="name" required 
+                           placeholder="Enter your full name as it appears in your admission letter">
                 </div>
 
                 <!-- Email -->
                 <div class="form-group">
-                    <label for="email">Email Address (gmail.com only) *</label>
-                    <input type="email" class="form-control" id="email" name="email" placeholder="your.email@gmail.com" required>
+                    <label for="email">Email Address (Gmail only) *</label>
+                    <input type="email" class="form-control" id="email" name="email" 
+                           placeholder="your.email@gmail.com" required>
+                    <small class="form-text text-muted">You must use a Gmail account</small>
                 </div>
 
                 <!-- Phone -->
                 <div class="form-group">
                     <label for="phone">Phone Number *</label>
-                    <input type="tel" class="form-control" id="phone" name="phone" placeholder="+234XXXXXXXXXX" required>
+                    <input type="tel" class="form-control" id="phone" name="phone" 
+                           placeholder="+234 (or 0) with area code" required>
                 </div>
+
+                <!-- ACADEMIC INFORMATION SECTION -->
+                <div class="section-label" style="margin-top: 30px;">🎓 Academic Information</div>
 
                 <!-- Registration Number -->
                 <div class="form-group">
                     <label for="reg_number">Registration Number *</label>
-                    <input type="text" class="form-control" id="reg_number" name="reg_number" placeholder="e.g., 24/SC/CO/1234" required>
+                    <input type="text" class="form-control" id="reg_number" name="reg_number" 
+                           placeholder="e.g., 24/SC/CO/1234" required 
+                           title="Format: YY/SC/DEPT/NUMBER">
+                    <small class="form-text text-muted">Found on your admission letter</small>
                 </div>
 
                 <!-- Department -->
                 <div class="form-group">
                     <label for="department">Department *</label>
                     <select class="form-control" id="department" name="department" required>
-                        <option value="">Select Department</option>
+                        <option value="">-- Select Your Department --</option>
                         <option value="Software Engineering">Software Engineering</option>
                         <option value="Computer Science">Computer Science</option>
                         <option value="Information Systems">Information Systems</option>
@@ -100,7 +127,7 @@
                     </select>
                 </div>
 
-                <!-- NEW: Gender Selection -->
+                <!-- Gender Selection -->
                 <div class="form-group">
                     <label>Gender *</label>
                     <div class="gender-options">
@@ -117,35 +144,56 @@
                             <span>Other</span>
                         </label>
                     </div>
+                    <small class="form-text text-muted">Gender-specific groups require this information</small>
                 </div>
+
+                <!-- VERIFICATION SECTION -->
+                <div class="section-label" style="margin-top: 30px;">✓ Verification Documents</div>
 
                 <!-- Recent Photo -->
                 <div class="form-group">
-                    <label for="photo">Recent Photo (JPEG/PNG, less than 2MB) *</label>
+                    <label for="photo">Recent Photo (JPEG/PNG, max 2MB) *</label>
+                    <p class="form-text text-muted" style="margin-bottom: 10px;">
+                        📸 Clear passport-sized photo showing your face
+                    </p>
                     <div class="file-upload-group" id="photoUpload">
-                        <input type="file" class="form-control" id="photo" name="photo" accept="image/*" required style="display:none;">
+                        <input type="file" class="form-control" id="photo" name="photo" 
+                               accept="image/*" required style="display:none;">
                         <div id="photoPlaceholder">
                             📷 Click to upload or drag and drop<br>
-                            <small>PNG or JPEG, face must be clearly visible</small>
+                            <small>PNG or JPEG only</small>
                         </div>
                         <div id="photoPreview" class="file-preview" style="display:none;"></div>
                     </div>
                 </div>
 
-                <!-- NEW: Proof of Admission -->
+                <!-- Proof of Admission -->
                 <div class="form-group">
-                    <label for="proof_of_admission">Proof of Admission (PDF/JPEG/PNG, less than 5MB) *</label>
+                    <label for="proof_of_admission">Proof of Admission (PDF/JPEG/PNG, max 5MB) *</label>
+                    <p class="form-text text-muted" style="margin-bottom: 10px;">
+                        📄 Your official admission letter from University of Uyo
+                    </p>
                     <div class="file-upload-group" id="admissionUpload">
-                        <input type="file" class="form-control" id="proof_of_admission" name="proof_of_admission" accept=".pdf,.jpg,.jpeg,.png" required style="display:none;">
+                        <input type="file" class="form-control" id="proof_of_admission" 
+                               name="proof_of_admission" accept=".pdf,.jpg,.jpeg,.png" 
+                               required style="display:none;">
                         <div id="admissionPlaceholder">
                             📄 Click to upload or drag and drop<br>
                             <small>Your admission letter from University of Uyo (PDF or image)</small>
                         </div>
                         <div id="admissionPreview" class="file-preview" style="display:none;"></div>
                     </div>
+                    <small class="form-text text-muted" style="display: block; margin-top: 8px;">
+                        ⚠️ This document is required to verify your identity and prevent unauthorized registrations
+                    </small>
                 </div>
 
-                <button type="submit" class="form-submit-btn">Submit Registration</button>
+                <!-- Submit Button -->
+                <div style="display: flex; justify-content: center; margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary" style="padding: 12px 40px;">
+                        ✓ Submit Registration
+                    </button>
+                </div>
             </form>
 
             <div class="auth-footer">
@@ -183,7 +231,7 @@
             const file = photoInput.files[0];
             if (file) {
                 if (file.size > 2 * 1024 * 1024) {
-                    alert('Photo must be less than 2MB');
+                    alert('⚠️ Photo must be less than 2MB');
                     photoInput.value = '';
                     return;
                 }
@@ -220,7 +268,7 @@
             const file = admissionInput.files[0];
             if (file) {
                 if (file.size > 5 * 1024 * 1024) {
-                    alert('Proof of admission must be less than 5MB');
+                    alert('⚠️ Proof of admission must be less than 5MB');
                     admissionInput.value = '';
                     return;
                 }
@@ -235,7 +283,7 @@
             const gender = document.querySelector('input[name="gender"]:checked');
             if (!gender) {
                 e.preventDefault();
-                alert('Please select a gender');
+                alert('⚠️ Please select a gender');
                 return false;
             }
         });
