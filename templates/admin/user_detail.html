@@ -128,34 +128,54 @@ document.addEventListener('DOMContentLoaded', function() {
   // Regenerate passcode
   regenerateBtn.addEventListener('click', function() {
     if (confirm('Generate a new passcode for this user?')) {
+      regenerateBtn.disabled = true;
+      regenerateBtn.textContent = '⏳ Generating...';
+      
       fetch(`/admin/users/${userId}/regenerate-passcode`, {
-        method: 'POST'
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
       })
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then(data => {
+        console.log('Response:', data);
         if (data.success) {
           // Display passcode in a better format
           const passcodeDisplay = `
             <div style="background: #d4edda; border: 2px solid #28a745; padding: 20px; border-radius: 8px; margin: 15px 0; text-align: center;">
-              <h4 style="color: #155724; margin: 0 0 10px 0;">✓ New Passcode Generated</h4>
-              <code style="font-size: 24px; font-weight: bold; color: #000; letter-spacing: 2px; display: block; background: white; padding: 15px; border-radius: 5px; margin: 10px 0;">
+              <h4 style="color: #155724; margin: 0 0 10px 0;">✓ New Passcode Generated Successfully</h4>
+              <p style="color: #155724; margin: 10px 0;">The passcode has been updated and an email has been sent to the user.</p>
+              <code style="font-size: 24px; font-weight: bold; color: #000; letter-spacing: 2px; display: block; background: white; padding: 15px; border-radius: 5px; margin: 10px 0; font-family: 'Courier New', monospace;">
                 ${data.passcode}
               </code>
               <p style="color: #155724; margin: 10px 0 0 0; font-size: 12px;">
-                Email sent to: ${data.email_sent ? '✓ Success' : '⚠ Check spam folder'}
+                📧 Email: ${data.email_sent ? '✓ Sent successfully' : '⚠️ Check spam folder'}
               </p>
+              <button type="button" style="margin-top: 15px; padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer;" onclick="location.reload()">
+                Close
+              </button>
             </div>
           `;
           showFeedback(passcodeDisplay, 'success');
           regenerateBtn.textContent = '✓ Passcode Generated';
-          regenerateBtn.disabled = true;
+          
+          // Auto-reload after 10 seconds
+          setTimeout(() => location.reload(), 10000);
         } else {
-          showFeedback(data.message || 'Error regenerating passcode', 'error');
+          showFeedback(`❌ ${data.message || 'Error regenerating passcode'}`, 'error');
+          regenerateBtn.disabled = false;
+          regenerateBtn.textContent = 'Generate New Passcode';
         }
       })
       .catch(error => {
-        console.error('Error:', error);
-        showFeedback('Error regenerating passcode', 'error');
+        console.error('Fetch error:', error);
+        showFeedback(`❌ Network error: ${error.message}`, 'error');
+        regenerateBtn.disabled = false;
+        regenerateBtn.textContent = 'Generate New Passcode';
       });
     }
   });
