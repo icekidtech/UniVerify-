@@ -20,7 +20,8 @@ class Student(SQLModel, table=True):
     reg_number: str = Field(unique=True)
     department: str
     photo_path: str
-    passcode: str
+    passcode: str  # Keep for backward compatibility during migration
+    passcode_hash: Optional[str] = None  # NEW: Hashed passcode
     series_id: Optional[int] = Field(default=None, foreign_key="series.id")
     status: str = "pending"  # pending, approved, rejected
     submitted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
@@ -35,9 +36,12 @@ class Admin(SQLModel, table=True):
     email: str = Field(unique=True)
     password_hash: str
     name: str
+    passcode: str = ""  # Keep for backward compatibility
+    passcode_hash: Optional[str] = None  # NEW: Hashed passcode
+    phone: Optional[str] = None
     role: str  # "super_admin", "admin"
-    series_id: Optional[int] = Field(default=None, foreign_key="series.id")  # Inherited from student
-    department: Optional[str] = None  # specific department in their series
+    series_id: Optional[int] = Field(default=None, foreign_key="series.id")
+    department: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[int] = None  # super_admin ID
     is_active: bool = True
