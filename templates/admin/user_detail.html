@@ -134,12 +134,27 @@ document.addEventListener('DOMContentLoaded', function() {
       .then(r => r.json())
       .then(data => {
         if (data.success) {
-          showFeedback(`New passcode: ${data.passcode}`, 'success');
+          // Display passcode in a better format
+          const passcodeDisplay = `
+            <div style="background: #d4edda; border: 2px solid #28a745; padding: 20px; border-radius: 8px; margin: 15px 0; text-align: center;">
+              <h4 style="color: #155724; margin: 0 0 10px 0;">✓ New Passcode Generated</h4>
+              <code style="font-size: 24px; font-weight: bold; color: #000; letter-spacing: 2px; display: block; background: white; padding: 15px; border-radius: 5px; margin: 10px 0;">
+                ${data.passcode}
+              </code>
+              <p style="color: #155724; margin: 10px 0 0 0; font-size: 12px;">
+                Email sent to: ${data.email_sent ? '✓ Success' : '⚠ Check spam folder'}
+              </p>
+            </div>
+          `;
+          showFeedback(passcodeDisplay, 'success');
+          regenerateBtn.textContent = '✓ Passcode Generated';
+          regenerateBtn.disabled = true;
         } else {
           showFeedback(data.message || 'Error regenerating passcode', 'error');
         }
       })
       .catch(error => {
+        console.error('Error:', error);
         showFeedback('Error regenerating passcode', 'error');
       });
     }
@@ -167,12 +182,12 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   function showFeedback(message, type) {
-    feedbackDiv.textContent = message;
+    feedbackDiv.innerHTML = message;  // ← Changed from textContent to innerHTML
     feedbackDiv.className = `feedback-message ${type}`;
     feedbackDiv.style.display = 'block';
     setTimeout(() => {
       feedbackDiv.style.display = 'none';
-    }, 5000);
+    }, 8000);  // Increased timeout to 8 seconds
   }
 });
 </script>
