@@ -288,11 +288,20 @@ async def login(
     with Session(engine) as session:
         student = session.exec(select(Student).where(
             Student.email == email,
-            Student.reg_number == reg_number,
-            Student.passcode == passcode
+            Student.reg_number == reg_number
         )).first()
         
         if not student:
+            return templates.TemplateResponse("login.html", {"request": request, "error": "Invalid credentials or passcode."}) # type: ignore
+
+        # NEW: Check hashed passcode if available, else check plaintext (migration)
+        passcode_valid = False
+        if student.passcode_hash:
+            passcode_valid = verify_password(passcode, student.passcode_hash)
+        else:
+            passcode_valid = (student.passcode == passcode)
+        
+        if not passcode_valid:
             return templates.TemplateResponse("login.html", {"request": request, "error": "Invalid credentials or passcode."}) # type: ignore
 
         if student.status == "rejected":
@@ -796,11 +805,32 @@ async def admin_regenerate_user_passcode( # pyright: ignore[reportUnknownParamet
         if current_admin.role != "super_admin" and user.department != current_admin.department:
             return {"success": False, "message": "Access denied"} # type: ignore
         
-        user.passcode = new_passcode
+        # Hash the passcode before storing
+        user.passcode_hash = hash_password(new_passcode)
+        user.passcode = ""  # Clear plaintext for security
         session.add(user)
         session.commit()
         
-        return {"success": True, "passcode": new_passcode} # type: ignore
+        # Send email with new passcode
+        print(f"📧 Sending new passcode email to {user.email}...")
+        email_sent = await email_service.send_passcode_regeneration_email(
+            user.email,
+            user.name,
+            new_passcode
+        )
+        
+        if email_sent:
+            print(f"✅ Passcode regeneration email sent to {user.email}")
+        else:
+            print(f"⚠️ Failed to send passcode email to {user.email}")
+        
+        # RETURN: Include email address in response
+        return {
+            "success": True, 
+            "passcode": new_passcode, 
+            "email": user.email,  # ← ADD THIS
+            "email_sent": email_sent
+        } # type: ignore
 
 @app.get("/admin/logout")
 async def admin_logout(request: Request):
@@ -1559,7 +1589,8 @@ async def create_admin_from_student(
             email=student.email,
             phone=student.phone, # type: ignore
             password_hash=hash_password(password),
-            passcode=passcode, # type: ignore
+            passcode_hash=hash_password(passcode),  # Hash it
+            passcode="",  # Clear plaintext
             role=role,
             department=department if role == "admin" else None,
             series_id=series_id if role == "super_admin" else None,
@@ -1644,7 +1675,9 @@ async def regenerate_admin_passcode( # type: ignore
         if not admin:
             return {"success": False, "message": "Admin not found"} # type: ignore
 
-        admin.passcode = new_passcode
+        # Hash the passcode before storing
+        admin.passcode_hash = hash_password(new_passcode)
+        admin.passcode = ""  # Clear plaintext
         session.add(admin)
         session.commit()
 
