@@ -12,14 +12,18 @@ class AdminEmailService:
         self.sender_password = settings.gmail_app_password
         self.sender_name = settings.system_email_name
         self.configured = bool(self.sender_email and self.sender_password)
-    
+        
+        # Change SMTP server to Brevo
+        self.smtp_server = "smtp-relay.brevo.com"
+        self.smtp_port = 587
+
     async def send_email(
         self,
         recipient_email: str,
         subject: str,
         html_content: str
     ) -> bool:
-        """Send HTML email via Gmail SMTP"""
+        """Send HTML email via Brevo SMTP"""
         if not self.configured:
             logger.error("Email service not configured")
             return False
@@ -33,7 +37,12 @@ class AdminEmailService:
             part = MIMEText(html_content, "html")
             msg.attach(part)
             
-            async with aiosmtplib.SMTP(hostname="smtp.gmail.com", port=587) as smtp:
+            async with aiosmtplib.SMTP(
+                hostname=self.smtp_server,
+                port=self.smtp_port,
+                timeout=30
+            ) as smtp:
+                await smtp.starttls()  # ← Important for Brevo
                 await smtp.login(self.sender_email, self.sender_password) # type: ignore
                 await smtp.sendmail(self.sender_email, recipient_email, msg.as_string()) # type: ignore
             

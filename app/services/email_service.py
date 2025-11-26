@@ -12,14 +12,18 @@ class EmailService:
         self.sender_password = settings.gmail_app_password
         self.sender_name = settings.system_email_name
         self.configured = bool(self.sender_email and self.sender_password)
-    
+        
+        # Change SMTP server to Brevo
+        self.smtp_server = "smtp-relay.brevo.com"
+        self.smtp_port = 587
+
     async def send_email(
         self,
         recipient_email: str,
         subject: str,
         html_content: str
     ) -> bool:
-        """Send HTML email via Gmail SMTP"""
+        """Send HTML email via Brevo SMTP"""
         if not self.configured:
             logger.error("Email service not configured")
             return False
@@ -39,32 +43,32 @@ class EmailService:
                 part = MIMEText(html_content, "html")
                 msg.attach(part)
                 
-                # Send via Gmail SMTP with longer timeout
+                # Send via Brevo SMTP with longer timeout
                 print(f"📧 Attempt {attempt + 1}/{max_retries} to send email to {recipient_email}...")
                 async with aiosmtplib.SMTP(
-                    hostname="smtp.gmail.com",
-                    port=587,
+                    hostname=self.smtp_server,
+                    port=self.smtp_port,
                     timeout=30  # INCREASED TIMEOUT FROM DEFAULT
                 ) as smtp:
+                    await smtp.starttls()  # ← Important for Brevo
                     await smtp.login(self.sender_email, self.sender_password) # type: ignore
                     await smtp.sendmail(self.sender_email, recipient_email, msg.as_string()) # type: ignore
                 
-                logger.info(f"Email sent to {recipient_email}: {subject}")
+                logger.info(f"✅ Email sent to {recipient_email}")
                 print(f"✅ Email successfully sent to {recipient_email}")
                 return True
                 
             except Exception as e:
-                error_msg = str(e)
-                logger.error(f"❌ Email failed to {recipient_email} (attempt {attempt + 1}): {error_msg}")
-                print(f"❌ Email error (attempt {attempt + 1}): {error_msg}")
+                logger.error(f"❌ Email failed to {recipient_email} (attempt {attempt + 1}): {str(e)}")
+                print(f"❌ Email error (attempt {attempt + 1}): {str(e)}")
                 
                 # Retry if not last attempt and is timeout-related
-                if attempt < max_retries - 1 and ("timeout" in error_msg.lower() or "timed out" in error_msg.lower()):
+                if attempt < max_retries - 1:
                     import asyncio
                     print(f"⏳ Retrying in {retry_delay} seconds...")
                     await asyncio.sleep(retry_delay)
                 else:
-                    logger.error(f"❌ Email failed permanently to {recipient_email}: {error_msg}")
+                    logger.error(f"❌ Email failed permanently to {recipient_email}: {str(e)}")
                     return False
         
         return False
