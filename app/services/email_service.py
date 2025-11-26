@@ -110,7 +110,7 @@ class EmailService:
                             <li>Upon approval, you can access WhatsApp group links for your department</li>
                         </ol>
                         
-                        <p>If you have any questions, please contact us at <strong>support@faculty.edu</strong></p>
+                        <p>If you have any questions, please contact us at <strong>edwinidopise@gmail.com</strong></p>
                         
                         <p>Best regards,<br><strong>Faculty of Computing Administration</strong></p>
                     </div>
@@ -158,7 +158,7 @@ class EmailService:
                             <li>Navigate to your dashboard to view WhatsApp group links</li>
                         </ol>
                         
-                        <p>If you have any issues accessing your account, please contact us at <strong>support@faculty.edu</strong></p>
+                        <p>If you have any issues accessing your account, please contact us at <strong>edwinidopise@gmail.com</strong></p>
                         
                         <p>Welcome to the Faculty of Computing community!<br><strong>Faculty of Computing Administration</strong></p>
                     </div>
@@ -202,7 +202,7 @@ class EmailService:
                             <li>Contact us if you believe this is an error</li>
                         </ul>
                         
-                        <p>If you have any questions or would like to appeal this decision, please contact us at <strong>support@faculty.edu</strong></p>
+                        <p>If you have any questions or would like to appeal this decision, please contact us at <strong>edwinidopise@gmail.com</strong></p>
                         
                         <p>Best regards,<br><strong>Faculty of Computing Administration</strong></p>
                     </div>
@@ -248,7 +248,7 @@ class EmailService:
                             </ul>
                         </div>
                         
-                        <p>If you did not request a passcode regeneration, please contact us immediately at <strong>support@faculty.edu</strong></p>
+                        <p>If you did not request a passcode regeneration, please contact us immediately at <strong>edwinidopise@gmail.com</strong></p>
                         
                         <p>Best regards,<br><strong>Faculty of Computing Administration</strong></p>
                     </div>
