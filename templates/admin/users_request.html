@@ -22,8 +22,10 @@
                 <th>Email</th>
                 <th>Reg No.</th>
                 <th>Department</th>
+                <th>Gender</th>
                 <th>Phone</th>
                 <th>Photo</th>
+                <th>Admission Proof</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -35,6 +37,8 @@
                 <td>{{ student.email }}</td>
                 <td>{{ student.reg_number }}</td>
                 <td>{{ student.department }}</td>
+                <!-- NEW: Gender Column -->
+                <td>{{ student.gender }}</td>
                 <td>{{ student.phone }}</td>
                 <td>
                     {% if student.photo_path %}
@@ -43,6 +47,16 @@
                         </a>
                     {% else %}
                         <span class="text-muted">No photo</span>
+                    {% endif %}
+                </td>
+                <!-- NEW: Proof of Admission Column -->
+                <td>
+                    {% if student.proof_of_admission_path %}
+                        <a href="{{ student.proof_of_admission_path }}" target="_blank" class="btn-view-admission">
+                            📄 View Proof
+                        </a>
+                    {% else %}
+                        <span class="text-muted">Not provided</span>
                     {% endif %}
                 </td>
                 <td>
@@ -72,7 +86,7 @@
             <p>Please provide a reason for rejection (optional):</p>
             <textarea 
                 id="rejection-reason" 
-                placeholder="e.g., Duplicate registration, Invalid photo, Incomplete information..." 
+                placeholder="e.g., Duplicate registration, Invalid photo, Incomplete information, Invalid admission proof..." 
                 style="width: 100%; height: 120px; padding: 10px; border: 1px solid #ddd; border-radius: 5px;"
             ></textarea>
         </div>
@@ -84,6 +98,120 @@
 </div>
 
 <style>
+    .overview {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    thead {
+        background-color: #003366;
+        color: white;
+    }
+
+    th, td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #ddd;
+    }
+
+    th {
+        font-weight: 600;
+        text-align: left;
+    }
+
+    tbody tr:hover {
+        background-color: #f9f9f9;
+    }
+
+    /* Button Styles */
+    .btn-view-photo, .btn-view-admission {
+        background-color: #003366;
+        color: white;
+        padding: 8px 12px;
+        border-radius: 5px;
+        text-decoration: none;
+        display: inline-block;
+        font-weight: 600;
+        font-size: 13px;
+        transition: background-color 0.3s, transform 0.2s;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-view-photo:hover, .btn-view-admission:hover {
+        background-color: #002244;
+        transform: translateY(-2px);
+        text-decoration: none;
+    }
+
+    .btn-view-photo:visited, .btn-view-admission:visited {
+        color: white;
+        text-decoration: none;
+    }
+
+    .btn {
+        padding: 8px 12px;
+        border-radius: 5px;
+        text-decoration: none;
+        display: inline-block;
+        font-weight: 600;
+        font-size: 13px;
+        transition: background-color 0.3s, transform 0.2s;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-sm {
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+
+    .btn-success {
+        background-color: #28a745;
+        color: white;
+    }
+
+    .btn-success:hover {
+        background-color: #218838;
+        transform: translateY(-2px);
+    }
+
+    .btn-danger {
+        background-color: #dc3545;
+        color: white;
+    }
+
+    .btn-danger:hover {
+        background-color: #c82333;
+        transform: translateY(-2px);
+    }
+
+    .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 5px;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+        background-color: #5a6268;
+    }
+
+    .action-confirm {
+        margin-right: 5px;
+    }
+
+    /* Modal Styles */
     .modal {
         position: fixed;
         top: 0;
@@ -166,6 +294,15 @@
         background-color: #d4edda;
         color: #155724;
         border: 1px solid #c3e6cb;
+    }
+
+    .text-muted {
+        color: #999;
+        font-size: 12px;
+    }
+
+    .mt-3 {
+        margin-top: 15px;
     }
 </style>
 
@@ -250,6 +387,9 @@
                 // Scroll to top to see message
                 window.scrollTo(0, 0);
                 
+                // Close modal
+                closeRejectionModal();
+                
                 // Reload page after 2 seconds
                 setTimeout(() => {
                     location.reload();
@@ -261,8 +401,14 @@
             console.error('Error:', error);
             alert('An error occurred while rejecting the application');
         }
-        
-        closeRejectionModal();
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+        const modal = document.getElementById('rejection-modal');
+        if (event.target == modal) {
+            closeRejectionModal();
+        }
     }
 </script>
 
