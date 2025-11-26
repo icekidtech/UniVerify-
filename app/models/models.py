@@ -19,9 +19,11 @@ class Student(SQLModel, table=True):
     phone: str = Field(unique=True)
     reg_number: str = Field(unique=True)
     department: str
+    gender: str  # NEW: "Male", "Female", "Other"
     photo_path: str
-    passcode: str  # Keep for backward compatibility during migration
-    passcode_hash: Optional[str] = None  # NEW: Hashed passcode
+    proof_of_admission_path: str  # NEW: PDF/Image path from Cloudinary
+    passcode: str
+    passcode_hash: Optional[str] = None
     series_id: Optional[int] = Field(default=None, foreign_key="series.id")
     status: str = "pending"  # pending, approved, rejected
     submitted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
