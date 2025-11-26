@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registration Successful - Faculty of Computing Student Management System</title>
+    <link rel="icon" type="image/x-icon" href="/static/images/favicon.ico">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/global.css">
     <link rel="stylesheet" href="/static/css/auth.css">
@@ -92,7 +93,7 @@
               <div class="timeline-number">1</div>
               <div class="timeline-content">
                 <strong>Account Review</strong>
-                <p>Your profile will be reviewed by an administrator</p>
+                <p>Your profile and proof of admission will be reviewed by an administrator</p>
               </div>
             </div>
             <div class="timeline-item">
@@ -112,17 +113,30 @@
           </div>
         </div>
   
-        <!-- Account Details Summary -->
+        <!-- Account Details Summary - NOW INCLUDES GENDER -->
         <div class="account-summary">
           <h3>Account Details</h3>
           <div class="summary-grid">
             <div class="summary-item">
               <label>Name:</label>
-              <p>{{ name }}</p>
+              <p>{{ student.name }}</p>
             </div>
             <div class="summary-item">
               <label>Email:</label>
-              <p>{{ email }}</p>
+              <p>{{ student.email }}</p>
+            </div>
+            <div class="summary-item">
+              <label>Registration Number:</label>
+              <p>{{ student.reg_number }}</p>
+            </div>
+            <div class="summary-item">
+              <label>Department:</label>
+              <p>{{ student.department }}</p>
+            </div>
+            <!-- NEW: Gender Display -->
+            <div class="summary-item">
+              <label>Gender:</label>
+              <p>{{ gender }}</p>
             </div>
             <div class="summary-item">
               <label>Status:</label>
@@ -135,6 +149,17 @@
           </div>
         </div>
   
+        <!-- Additional Info Box -->
+        <div style="background: #e7f3ff; border: 1px solid #b3d9ff; padding: 15px; border-radius: 5px; margin: 20px 0;">
+          <h5 style="color: #004085; margin-bottom: 10px;">📋 What We're Verifying</h5>
+          <ul style="margin-bottom: 0; color: #004085; padding-left: 20px;">
+            <li>✓ Your personal information and registration number</li>
+            <li>✓ Your proof of admission from University of Uyo</li>
+            <li>✓ Your profile photo for identity verification</li>
+            <li>✓ Your gender for gender-specific group access</li>
+          </ul>
+        </div>
+  
         <!-- Action Buttons -->
         <div class="action-buttons">
           <a href="/" class="btn-secondary">Back to Home</a>
@@ -144,6 +169,9 @@
         <!-- Support -->
         <div class="support-info">
           <p>If you have any questions, contact us at <strong>support@faculty.edu</strong></p>
+          <p style="font-size: 12px; color: #999; margin-top: 10px;">
+            ℹ️ Your proof of admission is required to prevent unauthorized account creation
+          </p>
         </div>
       </div>
     </div>
