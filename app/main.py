@@ -140,27 +140,43 @@ async def register(
     phone: str = Form(...),
     reg_number: str = Form(...),
     department: str = Form(...),
+    gender: str = Form(...),  # NEW
     photo: UploadFile = File(...),
+    proof_of_admission: UploadFile = File(...),  # NEW
 ):
-    """Register student with photo storage to Cloudinary"""
+    """Register student with photo and proof of admission to Cloudinary"""
     errors = []
     
     # NORMALIZE: Convert reg_number to uppercase
     reg_number = reg_number.upper().strip()
+    gender = gender.strip()
 
     # Basic validations
     if not email.endswith("@gmail.com"):
         errors.append("Email must be from gmail.com domain.") # type: ignore
     if department not in ["Software Engineering", "Computer Science", "Information Systems", "Data Science", "Cybersecurity"]:
         errors.append("Invalid department.") # type: ignore
+    if gender not in ["Male", "Female", "Other"]:
+        errors.append("Invalid gender selection.") # type: ignore
     if not photo.filename or not photo.filename.lower().endswith(('.png', '.jpg', '.jpeg')):
         errors.append("Photo must be PNG or JPEG.") # type: ignore
     
-    # READ PHOTO CONTENT
+    # NEW: Validate proof of admission
+    if not proof_of_admission.filename:
+        errors.append("Proof of admission is required.") # type: ignore
+    elif not proof_of_admission.filename.lower().endswith(('.pdf', '.png', '.jpg', '.jpeg')):
+        errors.append("Proof of admission must be PDF, PNG, or JPEG.") # type: ignore
+    
+    # Read file contents
     photo_content = await photo.read()
+    admission_content = await proof_of_admission.read()
     
     if len(photo_content) > 2 * 1024 * 1024:
         errors.append("Photo size must be less than 2MB.") # type: ignore
+    
+    # NEW: Validate admission file size
+    if len(admission_content) > 5 * 1024 * 1024:
+        errors.append("Proof of admission must be less than 5MB.") # type: ignore
     
     if not phone or len(phone.replace('+', '').replace(' ', '')) < 10:
         errors.append("Phone number must be valid.") # type: ignore
@@ -180,7 +196,7 @@ async def register(
         if errors:
             return templates.TemplateResponse("register.html", {"request": request, "errors": errors}) # type: ignore
 
-        # Fuzzy match name + department (85%+)
+        # Fuzzy match name + department
         existing_students = session.exec(select(Student)).all()
         for student in existing_students:
             if SequenceMatcher(None, name.lower(), student.name.lower()).ratio() > 0.85 and department == student.department:
@@ -190,12 +206,11 @@ async def register(
         if errors:
             return templates.TemplateResponse("register.html", {"request": request, "errors": errors}) # type: ignore
 
-        # UPLOAD TO CLOUDINARY
+        # Upload PHOTO to Cloudinary
         print(f"📤 Uploading photo to Cloudinary for {reg_number}...")
-        
         sanitized_reg = reg_number.replace('/', '_').replace('\\', '_')
-        file_ext = photo.filename.split('.')[-1].lower()  # type: ignore
-        photo_filename = f"{sanitized_reg}_{int(datetime.now(timezone.utc).timestamp())}.{file_ext}"
+        file_ext = photo.filename.split('.')[-1].lower() # type: ignore
+        photo_filename = f"{sanitized_reg}_photo_{int(datetime.now(timezone.utc).timestamp())}.{file_ext}"
         
         photo_url = cloudinary_storage.upload_photo(
             photo_content,
@@ -205,9 +220,24 @@ async def register(
         
         if not photo_url:
             errors.append("Failed to upload photo to Cloudinary. Please try again.") # type: ignore
+            return templates.TemplateResponse("register.html", {"request": request, "errors": errors}) # type: ignore
+
+        # NEW: Upload PROOF OF ADMISSION to Cloudinary
+        print(f"📤 Uploading proof of admission to Cloudinary for {reg_number}...")
+        admission_ext = proof_of_admission.filename.split('.')[-1].lower() # type: ignore
+        admission_filename = f"{sanitized_reg}_admission_{int(datetime.now(timezone.utc).timestamp())}.{admission_ext}"
+        
+        admission_url = cloudinary_storage.upload_document( # type: ignore
+            admission_content,
+            admission_filename,
+            reg_number
+        )
+        
+        if not admission_url:
+            errors.append("Failed to upload proof of admission. Please try again.") # type: ignore
             return templates.TemplateResponse("register.html", {"request": request, "errors": errors})
 
-        # Auto-assign series
+        # Auto-assign series (keeping existing logic)
         from app.utils.utils import extract_series_from_reg_number, get_series_by_code
         series_code = extract_series_from_reg_number(reg_number)
         series = get_series_by_code(session, series_code)
@@ -219,16 +249,19 @@ async def register(
         # Generate passcode
         passcode = generate_passcode()
         
-        # CREATE STUDENT WITH CLOUDINARY URL
+        # CREATE STUDENT WITH GENDER AND ADMISSION PROOF
         student = Student(
             name=name,
             email=email,
             phone=phone,
             reg_number=reg_number,
             department=department,
+            gender=gender,  # NEW
             photo_path=photo_url,
+            proof_of_admission_path=admission_url, # type: ignore
             passcode=passcode,
-            series_id=series.id  # type: ignore
+            passcode_hash=hash_password(passcode),
+            series_id=series.id
         )
         
         # ADD AND COMMIT IMMEDIATELY
@@ -236,27 +269,15 @@ async def register(
         session.commit()
         session.refresh(student)
         
-        print(f"✅ Student created: ID={student.id}, Email={email}")
+        print(f"✅ Student created: ID={student.id}, Email={email}, Gender={gender}")
 
-    # ✅ SEND EMAIL OUTSIDE SESSION - FIX FOR EMAIL NOT RECEIVED
+    # Send registration email (keeping existing logic)
     email_sent = False
     try:
-        print(f"📧 Sending welcome email to {email}...")
-        print(f"   Email Service Configured: {email_service.configured}")
-        print(f"   Sender Email: {email_service.sender_email}")
-        
-        email_sent = await email_service.send_welcome_email(email, name, passcode)
-        
-        if email_sent:
-            print(f"✅ Welcome email sent successfully to {email}")
-        else:
-            print(f"⚠️ Email service returned False - Check SMTP credentials")
-            logging.warning(f"Email service not configured or failed for {email}")
+        print(f"📧 Sending registration email to {email}...")
+        email_sent = await email_service.send_registration_email(email, name, passcode) # type: ignore
     except Exception as e:
-        print(f"❌ Email error: {str(e)}")
-        import traceback
-        traceback.print_exc()
-        logging.error(f"Email sending error: {traceback.format_exc()}")
+        print(f"⚠️ Email error: {str(e)}")
 
     return templates.TemplateResponse(
         "register_success.html",
@@ -266,6 +287,7 @@ async def register(
             "name": name,
             "email": email,
             "passcode": passcode,
+            "gender": gender,  # NEW
             "email_sent": email_sent,
             "note": "If you don't receive the email, check your spam folder or contact support."
         }
