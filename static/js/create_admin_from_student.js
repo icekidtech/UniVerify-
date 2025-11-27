@@ -140,25 +140,28 @@ function populateDepartmentFilter(departments) {
 
 // Apply all filters and search
 function applyFilters() {
+    console.log('Applying filters...');
     const searchTerm = document.getElementById('search-input').value.toLowerCase();
-    const seriesId = document.getElementById('series-filter').value;
-    const department = document.getElementById('department-filter').value;
-
-    console.log('Applying filters:', { searchTerm, seriesId, department });
+    const seriesFilter = document.getElementById('series-filter').value;
+    const departmentFilter = document.getElementById('department-filter').value;
+    const genderFilter = document.getElementById('gender-filter').value; 
 
     const filtered = allStudents.filter(student => {
         const matchesSearch = !searchTerm || 
-            (student.name && student.name.toLowerCase().includes(searchTerm)) ||
-            (student.email && student.email.toLowerCase().includes(searchTerm)) ||
-            (student.reg_number && student.reg_number.toLowerCase().includes(searchTerm));
+            student.name.toLowerCase().includes(searchTerm) ||
+            student.email.toLowerCase().includes(searchTerm) ||
+            student.reg_number.toLowerCase().includes(searchTerm);
 
-        const matchesSeries = !seriesId || String(student.series_id) === String(seriesId);
-        const matchesDept = !department || student.department === department;
+        const matchesSeries = !seriesFilter || student.series_id == seriesFilter;
+        
+        const matchesDepartment = !departmentFilter || student.department === departmentFilter;
+        
+        // ADD GENDER FILTER CHECK
+        const matchesGender = !genderFilter || student.gender === genderFilter;
 
-        return matchesSearch && matchesSeries && matchesDept;
+        return matchesSearch && matchesSeries && matchesDepartment && matchesGender;
     });
 
-    console.log(`Filtered results: ${filtered.length}`);
     displayStudents(filtered);
 }
 
@@ -168,6 +171,7 @@ function clearFilters() {
     document.getElementById('search-input').value = '';
     document.getElementById('series-filter').value = '';
     document.getElementById('department-filter').value = '';
+    document.getElementById('gender-filter').value = ''; // ✅ ADD THIS
     displayStudents(allStudents);
 }
 
@@ -495,4 +499,9 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Load students
     loadApprovedStudents();
+    
+    const genderFilter = document.getElementById('gender-filter');
+    if (genderFilter) {
+        genderFilter.addEventListener('change', applyFilters);
+    }
 });
