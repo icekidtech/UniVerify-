@@ -98,11 +98,14 @@
     <div class="actions-section">
       <h3>Actions</h3>
       
+      <!-- Regenerate passcode -->
+      {% if user %}
       <div class="action-group">
         <h4>Passcode Management</h4>
         <p>Generate a new passcode for this user</p>
         <button id="regenerate-passcode-btn" class="btn-warning">Generate New Passcode</button>
       </div>
+      {% endif %}
 
       <div class="action-group danger">
         <h4>Danger Zone</h4>
@@ -116,119 +119,179 @@
   </div>
 </div>
 
+<!-- ADD THIS SUCCESS MESSAGE CONTAINER AFTER THE PAGE HEADER -->
+<div id="passcode-success-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 2000; display: flex; justify-content: center; align-items: center;">
+    <div style="background: white; padding: 40px; border-radius: 12px; max-width: 600px; width: 90%; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);">
+        <div style="font-size: 48px; margin-bottom: 20px;">✅</div>
+        <h2 style="color: #28a745; margin-bottom: 10px;">Passcode Generated Successfully!</h2>
+        <p style="color: #666; font-size: 16px; margin-bottom: 30px;">A new passcode has been generated and sent to the user's email.</p>
+        
+        <div style="background: #f0f0f0; padding: 20px; border-radius: 8px; margin-bottom: 30px;">
+            <div style="font-size: 12px; color: #999; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px;">New Passcode</div>
+            <div style="font-size: 28px; font-weight: bold; font-family: 'Courier New', monospace; letter-spacing: 3px; color: #003366; margin-bottom: 15px;" id="display-passcode"></div>
+            <button type="button" onclick="copyDisplayPasscode()" style="background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: 600;">📋 Copy Passcode</button>
+        </div>
+
+        <div style="background: #e7f3ff; border-left: 4px solid #2196F3; padding: 15px; margin-bottom: 20px; text-align: left; border-radius: 5px;">
+            <h4 style="color: #1976D2; margin-top: 0;">Notification Details:</h4>
+            <ul style="margin: 10px 0; color: #555; font-size: 14px;">
+                <li><strong>User:</strong> <span id="display-name"></span></li>
+                <li><strong>Email:</strong> <span id="display-email"></span></li>
+                <li id="email-sent-status" style="color: #28a745;"><strong>✓ Email Sent</strong></li>
+            </ul>
+        </div>
+
+        <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin-bottom: 20px; border-radius: 5px; text-align: left;">
+            <h4 style="color: #856404; margin-top: 0;">⚠️ Important Notes:</h4>
+            <ul style="margin: 10px 0; color: #666; font-size: 14px;">
+                <li>Share this passcode with the user securely</li>
+                <li>The user's old passcode will no longer work</li>
+                <li>A confirmation email has been sent if delivery was successful</li>
+            </ul>
+        </div>
+
+        <button type="button" onclick="closePasscodeModal()" style="background: #003366; color: white; border: none; padding: 12px 30px; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 16px;">Close</button>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  const userForm = document.getElementById('user-form');
-  const regenerateBtn = document.getElementById('regenerate-passcode-btn');
-  const deleteBtn = document.getElementById('delete-user-btn');
-  const feedbackDiv = document.getElementById('feedback-message');
-  const userId = {{ user.id }};
+    const userId = window.location.pathname.split('/').pop();
+    const userForm = document.getElementById('user-edit-form');
+    const regenerateBtn = document.getElementById('regenerate-passcode-btn');
+    const feedbackDiv = document.getElementById('feedback-message');
 
-  // Update user details
-  userForm.addEventListener('submit', function(e) {
-    e.preventDefault();
-    const formData = new FormData(userForm);
+    // Show feedback message
+    function showFeedback(message, type = 'success') {
+        feedbackDiv.innerHTML = message;
+        feedbackDiv.className = `feedback-message ${type}`;
+        feedbackDiv.style.display = 'block';
+        window.scrollTo(0, 0);
+        
+        setTimeout(() => {
+            feedbackDiv.style.display = 'none';
+        }, 5000);
+    }
 
-    fetch(`/admin/users/${userId}/update`, {
-      method: 'POST',
-      body: formData
-    })
-    .then(r => r.json())
-    .then(data => {
-      showFeedback(data.message, data.success ? 'success' : 'error');
-      if (data.success) {
-        setTimeout(() => location.reload(), 2000);
-      }
-    })
-    .catch(error => {
-      showFeedback('Error updating user', 'error');
-    });
-  });
+    // Update user details
+    if (userForm) {
+        userForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(userForm);
 
-  // Regenerate passcode
-  regenerateBtn.addEventListener('click', function() {
-    if (confirm('Generate a new passcode for this user?')) {
-      regenerateBtn.disabled = true;
-      regenerateBtn.textContent = '⏳ Generating...';
-      
-      fetch(`/admin/users/${userId}/regenerate-passcode`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
+            fetch(`/admin/users/${userId}/update`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(r => r.json())
+            .then(data => {
+                showFeedback(data.message || 'User updated successfully', data.success ? 'success' : 'error');
+                if (data.success) {
+                    setTimeout(() => location.reload(), 2000);
+                }
+            })
+            .catch(error => {
+                showFeedback('Error updating user', 'error');
+            });
+        });
+    }
+
+    // ✅ REGENERATE PASSCODE WITH PROPER DISPLAY
+    if (regenerateBtn) {
+        regenerateBtn.addEventListener('click', function() {
+            if (confirm('Generate a new passcode for this user? The old passcode will no longer work.')) {
+                regenerateBtn.disabled = true;
+                regenerateBtn.textContent = '⏳ Generating...';
+                
+                fetch(`/admin/users/${userId}/regenerate-passcode`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(r => {
+                    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                    return r.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        // Display success modal
+                        displayPasscodeSuccessModal(data);
+                    } else {
+                        showFeedback(data.message || 'Error regenerating passcode', 'error');
+                        regenerateBtn.disabled = false;
+                        regenerateBtn.textContent = 'Generate New Passcode';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showFeedback(`Error: ${error.message}`, 'error');
+                    regenerateBtn.disabled = false;
+                    regenerateBtn.textContent = 'Generate New Passcode';
+                });
+            }
+        });
+    }
+
+    // ✅ DISPLAY SUCCESS MODAL
+    function displayPasscodeSuccessModal(data) {
+        document.getElementById('display-passcode').textContent = data.passcode;
+        document.getElementById('display-name').textContent = data.name;
+        document.getElementById('display-email').textContent = data.email;
+        
+        if (!data.email_sent) {
+            document.getElementById('email-sent-status').innerHTML = '<strong style="color: #dc3545;">⚠️ Email not sent - check spam folder</strong>';
+            document.getElementById('email-sent-status').style.color = '#dc3545';
         }
-      })
-      .then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then(data => {
-        console.log('Response:', data);
-        if (data.success) {
-          // Display passcode in a better format
-          const passcodeDisplay = `
-            <div style="background: #d4edda; border: 2px solid #28a745; padding: 20px; border-radius: 8px; margin: 15px 0; text-align: center;">
-              <h4 style="color: #155724; margin: 0 0 10px 0;">✓ New Passcode Generated Successfully</h4>
-              <p style="color: #155724; margin: 10px 0;">The passcode has been updated and an email has been sent to the user.</p>
-              <code style="font-size: 24px; font-weight: bold; color: #000; letter-spacing: 2px; display: block; background: white; padding: 15px; border-radius: 5px; margin: 10px 0; font-family: 'Courier New', monospace;">
-                ${data.passcode}
-              </code>
-              <p style="color: #155724; margin: 10px 0 0 0; font-size: 12px;">
-                📧 Email: ${data.email_sent ? '✓ Sent successfully' : '⚠️ Check spam folder'}
-              </p>
-              <button type="button" style="margin-top: 15px; padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer;" onclick="location.reload()">
-                Close
-              </button>
-            </div>
-          `;
-          showFeedback(passcodeDisplay, 'success');
-          regenerateBtn.textContent = '✓ Passcode Generated';
-          
-          // Auto-reload after 10 seconds
-          setTimeout(() => location.reload(), 10000);
-        } else {
-          showFeedback(`❌ ${data.message || 'Error regenerating passcode'}`, 'error');
-          regenerateBtn.disabled = false;
-          regenerateBtn.textContent = 'Generate New Passcode';
-        }
-      })
-      .catch(error => {
-        console.error('Fetch error:', error);
-        showFeedback(`❌ Network error: ${error.message}`, 'error');
+        
+        document.getElementById('passcode-success-modal').style.display = 'flex';
         regenerateBtn.disabled = false;
-        regenerateBtn.textContent = 'Generate New Passcode';
-      });
+        regenerateBtn.textContent = '✓ Passcode Generated';
     }
-  });
 
-  // Delete user
-  deleteBtn.addEventListener('click', function() {
-    if (confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
-      fetch(`/admin/users/${userId}/delete`, {
-        method: 'POST'
-      })
-      .then(r => r.json())
-      .then(data => {
-        if (data.success) {
-          showFeedback('User deleted successfully. Redirecting...', 'success');
-          setTimeout(() => window.location.href = '/admin/users', 2000);
-        } else {
-          showFeedback(data.message || 'Error deleting user', 'error');
-        }
-      })
-      .catch(error => {
-        showFeedback('Error deleting user', 'error');
-      });
+    // Delete user
+    const deleteBtn = document.getElementById('delete-user-btn');
+    if (deleteBtn) {
+        deleteBtn.addEventListener('click', function() {
+            if (confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+                fetch(`/admin/users/${userId}/delete`, {
+                    method: 'POST'
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        showFeedback('User deleted successfully. Redirecting...', 'success');
+                        setTimeout(() => window.location.href = '/admin/users', 2000);
+                    } else {
+                        showFeedback(data.message || 'Error deleting user', 'error');
+                    }
+                })
+                .catch(error => {
+                    showFeedback('Error deleting user', 'error');
+                });
+            }
+        });
     }
-  });
-
-  function showFeedback(message, type) {
-    feedbackDiv.innerHTML = message;  // ← Changed from textContent to innerHTML
-    feedbackDiv.className = `feedback-message ${type}`;
-    feedbackDiv.style.display = 'block';
-    setTimeout(() => {
-      feedbackDiv.style.display = 'none';
-    }, 8000);  // Increased timeout to 8 seconds
-  }
 });
+
+// ✅ COPY PASSCODE FUNCTION
+function copyDisplayPasscode() {
+    const passcode = document.getElementById('display-passcode').textContent;
+    navigator.clipboard.writeText(passcode).then(() => {
+        const btn = event.target;
+        const originalText = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => {
+            btn.textContent = originalText;
+        }, 2000);
+    }).catch(() => {
+        alert('Failed to copy. Please copy manually.');
+    });
+}
+
+// ✅ CLOSE MODAL FUNCTION
+function closePasscodeModal() {
+    document.getElementById('passcode-success-modal').style.display = 'none';
+}
 </script>
 {% endblock %}
