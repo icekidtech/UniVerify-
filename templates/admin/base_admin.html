@@ -75,9 +75,10 @@
             // Only refresh if not on a detail/edit/create page
             const currentPath = window.location.pathname;
             const isDetailPage = currentPath.includes('/users/') || 
+                                currentPath.includes('/manage-groups') ||  // excludes manage-groups and edit pages
                                 currentPath.includes('/manage-groups/edit') ||
-                                currentPath.includes('/create-admin-page') || // ADD THIS
-                                currentPath.includes('/manage-admins'); // ADD THIS
+                                currentPath.includes('/create-admin-page') || 
+                                currentPath.includes('/manage-admins'); 
             
             if (!isDetailPage) {
                 location.reload();
