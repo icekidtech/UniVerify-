@@ -160,6 +160,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const userForm = document.getElementById('user-edit-form');
     const regenerateBtn = document.getElementById('regenerate-passcode-btn');
     const feedbackDiv = document.getElementById('feedback-message');
+    const passcodeModal = document.getElementById('passcode-success-modal');
+
+    // ENSURE MODAL IS HIDDEN ON PAGE LOAD
+    passcodeModal.style.display = 'none';
 
     // Show feedback message
     function showFeedback(message, type = 'success') {
@@ -196,12 +200,19 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // ✅ REGENERATE PASSCODE WITH PROPER DISPLAY
+    // REGENERATE PASSCODE WITH PROPER DISPLAY
     if (regenerateBtn) {
         regenerateBtn.addEventListener('click', function() {
             if (confirm('Generate a new passcode for this user? The old passcode will no longer work.')) {
                 regenerateBtn.disabled = true;
                 regenerateBtn.textContent = '⏳ Generating...';
+                
+                // SHOW MODAL IMMEDIATELY WITH LOADING STATE
+                passcodeModal.style.display = 'flex';
+                document.getElementById('display-passcode').textContent = '⏳ Generating...';
+                document.getElementById('display-name').textContent = 'Loading...';
+                document.getElementById('display-email').textContent = 'Loading...';
+                document.getElementById('email-sent-status').innerHTML = '<strong style="color: #999;">⏳ Sending email...</strong>';
                 
                 fetch(`/admin/users/${userId}/regenerate-passcode`, {
                     method: 'POST',
@@ -215,10 +226,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 })
                 .then(data => {
                     if (data.success) {
-                        // Display success modal
+                        // UPDATE MODAL WITH ACTUAL DATA
                         displayPasscodeSuccessModal(data);
                     } else {
                         showFeedback(data.message || 'Error regenerating passcode', 'error');
+                        passcodeModal.style.display = 'none';
                         regenerateBtn.disabled = false;
                         regenerateBtn.textContent = 'Generate New Passcode';
                     }
@@ -226,6 +238,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 .catch(error => {
                     console.error('Error:', error);
                     showFeedback(`Error: ${error.message}`, 'error');
+                    passcodeModal.style.display = 'none';
                     regenerateBtn.disabled = false;
                     regenerateBtn.textContent = 'Generate New Passcode';
                 });
@@ -233,7 +246,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // ✅ DISPLAY SUCCESS MODAL
+    // DISPLAY SUCCESS MODAL WITH DATA
     function displayPasscodeSuccessModal(data) {
         document.getElementById('display-passcode').textContent = data.passcode;
         document.getElementById('display-name').textContent = data.name;
@@ -242,9 +255,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!data.email_sent) {
             document.getElementById('email-sent-status').innerHTML = '<strong style="color: #dc3545;">⚠️ Email not sent - check spam folder</strong>';
             document.getElementById('email-sent-status').style.color = '#dc3545';
+        } else {
+            document.getElementById('email-sent-status').innerHTML = '<strong style="color: #28a745;">✓ Email Sent</strong>';
+            document.getElementById('email-sent-status').style.color = '#28a745';
         }
         
-        document.getElementById('passcode-success-modal').style.display = 'flex';
         regenerateBtn.disabled = false;
         regenerateBtn.textContent = '✓ Passcode Generated';
     }
