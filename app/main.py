@@ -950,8 +950,9 @@ async def update_settings( # type: ignore
     request: Request, 
     name: str = Form(...), 
     email: str = Form(...),
-    phone: str = Form(None),  # Add this parameter
-    department: str = Form(None)  # Add this parameter
+    phone: str = Form(None),
+    gender: str = Form(None),  # Add this
+    department: str = Form(None)
 ):
     """Update user settings for student or admin"""
     # Check admin token
