@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', function() {
     modalTitle.textContent = 'Add New WhatsApp Group';
     groupForm.reset();
     groupForm.action = '/admin/add-group';
+    document.querySelector('input[name="gender_restriction"][value="All"]').checked = true; // ✅ Reset gender to All
     resetAccessLevelFields();
     modal.style.display = 'block';
   });
@@ -70,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (groups.length === 0) {
       groupsTbody.innerHTML = `
         <tr>
-          <td colspan="8" style="text-align: center; padding: 40px; color: #999;">
+          <td colspan="9" style="text-align: center; padding: 40px; color: #999;">
             No groups yet. Create one to get started!
           </td>
         </tr>
@@ -97,6 +98,20 @@ document.addEventListener('DOMContentLoaded', function() {
         ? `Series ${group.series_id}`
         : `${group.department}`;
 
+      // NEW: Gender restriction badge
+      let genderBadge = '';
+      if (group.gender_restriction === 'All') {
+        genderBadge = '<span style="background: #e7f3ff; color: #004085; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👥 All</span>';
+      } else if (group.gender_restriction === 'Male') {
+        genderBadge = '<span style="background: #cfe2ff; color: #084298; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👨 Male</span>';
+      } else if (group.gender_restriction === 'Female') {
+        genderBadge = '<span style="background: #f8d7da; color: #842029; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👩 Female</span>';
+      } else if (group.gender_restriction === 'Male-Female') {
+        genderBadge = '<span style="background: #fff3cd; color: #664d03; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👨👩 M&F</span>';
+      } else if (group.gender_restriction === 'Other') {
+        genderBadge = '<span style="background: #e2e3e5; color: #41464b; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">✨ Other</span>';
+      }
+
       const createdDate = new Date(group.created_at).toLocaleDateString();
 
       const row = document.createElement('tr');
@@ -108,6 +123,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <td>${group.description || '-'}</td>
         <td>${accessBadge}</td>
         <td>${seriesDeptInfo}</td>
+        <td>${genderBadge}</td>
         <td>${statusBadge}</td>
         <td>${createdDate}</td>
         <td>
@@ -162,6 +178,10 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('group-series').value = group.series_id || '';
         document.getElementById('group-department').value = group.department || '';
         document.getElementById('group-status').value = group.is_active ? 'true' : 'false';
+        
+        // NEW: Set gender restriction radio button
+        const genderValue = group.gender_restriction || 'All';
+        document.querySelector(`input[name="gender_restriction"][value="${genderValue}"]`).checked = true;
 
         // Update form action
         groupForm.action = `/admin/update-group/${groupId}`;
