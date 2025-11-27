@@ -144,7 +144,7 @@ function applyFilters() {
     const searchTerm = document.getElementById('search-input').value.toLowerCase();
     const seriesFilter = document.getElementById('series-filter').value;
     const departmentFilter = document.getElementById('department-filter').value;
-    const genderFilter = document.getElementById('gender-filter').value; 
+    const genderFilter = document.getElementById('gender-filter').value;
 
     const filtered = allStudents.filter(student => {
         const matchesSearch = !searchTerm || 
@@ -156,12 +156,16 @@ function applyFilters() {
         
         const matchesDepartment = !departmentFilter || student.department === departmentFilter;
         
-        // ADD GENDER FILTER CHECK
-        const matchesGender = !genderFilter || student.gender === genderFilter;
+        // FIX: Handle null/undefined gender values
+        const studentGender = student.gender ? student.gender.trim() : '';
+        const matchesGender = !genderFilter || studentGender === genderFilter;
+        
+        console.log(`Student: ${student.name}, Gender: "${studentGender}", Filter: "${genderFilter}", Match: ${matchesGender}`);
 
         return matchesSearch && matchesSeries && matchesDepartment && matchesGender;
     });
 
+    console.log(`Filtered results: ${filtered.length} students`);
     displayStudents(filtered);
 }
 
@@ -224,6 +228,11 @@ function displayStudents(students) {
                 <div class="info-row">
                     <span class="info-label">Department:</span>
                     <span class="info-value"><span class="dept-badge">${escapeHtml(student.department || 'N/A')}</span></span>
+                </div>
+                <!-- ADD GENDER DISPLAY -->
+                <div class="info-row">
+                    <span class="info-label">Gender:</span>
+                    <span class="info-value">${escapeHtml(student.gender || 'Not Specified')}</span>
                 </div>
                 <div class="info-row">
                     <span class="info-label">Series:</span>
