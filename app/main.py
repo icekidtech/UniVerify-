@@ -1513,47 +1513,38 @@ async def error_test(code: int):
 # Add this endpoint before the @app.get("/admin/create-admin-page") route
 
 @app.get("/api/students/approved")
-async def get_approved_students( # type: ignore
-    series_id: Optional[int] = None,
-    department: Optional[str] = None,
-    current_admin: Admin = Depends(get_current_admin)
-) -> dict: # type: ignore
-    """Get approved students (filtered by series/department if specified)"""
-    if current_admin.role != "super_admin":
-        raise HTTPException(status_code=403, detail="Only super admins can create admins")
-    
-    with Session(engine) as session:
-        query = select(Student).where(
-            Student.status == "approved",
-            Student.is_active == True
-        )
-        
-        # Apply filters if provided
-        if series_id:
-            query = query.where(Student.series_id == series_id)
-        
-        if department:
-            query = query.where(Student.department == department)
-        
-        students = session.exec(query).all()
-        
-        # Join with Series table to get series_code
-        result = []
-        for student in students:
-            series = session.get(Series, student.series_id)
-            result.append({ # type: ignore
-                "id": student.id,
-                "name": student.name,
-                "email": student.email,
-                "phone": student.phone or "",
-                "reg_number": student.reg_number,
-                "department": student.department,
-                "series_id": student.series_id,
-                "series_code": series.series_code if series else "N/A",
-                "series_name": series.name if series else "N/A"
-            })
-        
-        return {"students": result} # type: ignore
+async def get_approved_students(current_admin: Admin = Depends(get_current_admin)): # type: ignore
+    """Get all approved students with their gender field"""
+    try:
+        with Session(engine) as session:
+            # FIX: Use case-insensitive comparison
+            students = session.exec(
+                select(Student).where(
+                    Student.status.ilike("approved")  # Case-insensitive match # type: ignore
+                )
+            ).all()
+            
+            print(f"DEBUG: Found {len(students)} approved students")  # Add debug logging
+            
+            return {
+                "students": [
+                    {
+                        "id": s.id,
+                        "name": s.name,
+                        "email": s.email,
+                        "reg_number": s.reg_number,
+                        "department": s.department,
+                        "series_id": s.series_id,
+                        "series_code": s.series_id,  
+                        "gender": s.gender or "Other",
+                        "phone": s.phone,
+                    }
+                    for s in students
+                ]
+            } # type: ignore
+    except Exception as e:
+        print(f"ERROR in get_approved_students: {str(e)}")  # Debug
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/series-list")
 async def get_series_list(current_admin: Admin = Depends(get_current_admin)) -> dict: # type: ignore
