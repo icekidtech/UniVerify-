@@ -98,18 +98,30 @@ document.addEventListener('DOMContentLoaded', function() {
         ? `Series ${group.series_id}`
         : `${group.department}`;
 
-      // NEW: Gender restriction badge
+      // IMPROVED: Gender restriction badge with debugging
+      const genderValue = (group.gender_restriction || 'All').trim();
+      console.log(`Group: ${group.name}, Gender: ${genderValue}`); // Debug log
+      
       let genderBadge = '';
-      if (group.gender_restriction === 'All') {
-        genderBadge = '<span style="background: #e7f3ff; color: #004085; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👥 All</span>';
-      } else if (group.gender_restriction === 'Male') {
-        genderBadge = '<span style="background: #cfe2ff; color: #084298; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👨 Male</span>';
-      } else if (group.gender_restriction === 'Female') {
-        genderBadge = '<span style="background: #f8d7da; color: #842029; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👩 Female</span>';
-      } else if (group.gender_restriction === 'Male-Female') {
-        genderBadge = '<span style="background: #fff3cd; color: #664d03; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👨👩 M&F</span>';
-      } else if (group.gender_restriction === 'Other') {
-        genderBadge = '<span style="background: #e2e3e5; color: #41464b; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">✨ Other</span>';
+      
+      switch(genderValue) {
+        case 'All':
+          genderBadge = '<span style="background: #e7f3ff; color: #004085; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👥 All</span>';
+          break;
+        case 'Male':
+          genderBadge = '<span style="background: #cfe2ff; color: #084298; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👨 Male</span>';
+          break;
+        case 'Female':
+          genderBadge = '<span style="background: #f8d7da; color: #842029; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👩 Female</span>';
+          break;
+        case 'Male-Female':
+          genderBadge = '<span style="background: #fff3cd; color: #664d03; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👨👩 M&F</span>';
+          break;
+        case 'Other':
+          genderBadge = '<span style="background: #e2e3e5; color: #41464b; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">✨ Other</span>';
+          break;
+        default:
+          genderBadge = `<span style="background: #e7f3ff; color: #004085; padding: 4px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;">👥 ${genderValue}</span>`;
       }
 
       const createdDate = new Date(group.created_at).toLocaleDateString();
@@ -117,9 +129,7 @@ document.addEventListener('DOMContentLoaded', function() {
       const row = document.createElement('tr');
       row.innerHTML = `
         <td>${group.id}</td>
-        <td>
-          <strong>${group.icon_emoji || '📱'} ${group.name}</strong>
-        </td>
+        <td><strong>${group.icon_emoji || '📱'} ${group.name}</strong></td>
         <td>${group.description || '-'}</td>
         <td>${accessBadge}</td>
         <td>${seriesDeptInfo}</td>
