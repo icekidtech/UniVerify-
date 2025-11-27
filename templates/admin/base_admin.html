@@ -72,10 +72,12 @@
         // Auto-refresh admin pages every 20 seconds (20000 ms)
         // This keeps the dashboard and request list updated automatically
         setInterval(function() {
-            // Only refresh if not on a detail/edit page
+            // Only refresh if not on a detail/edit/create page
             const currentPath = window.location.pathname;
             const isDetailPage = currentPath.includes('/users/') || 
-                                currentPath.includes('/manage-groups/edit');
+                                currentPath.includes('/manage-groups/edit') ||
+                                currentPath.includes('/create-admin-page') || // ADD THIS
+                                currentPath.includes('/manage-admins'); // ADD THIS
             
             if (!isDetailPage) {
                 location.reload();
