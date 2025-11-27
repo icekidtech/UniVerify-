@@ -51,24 +51,15 @@ class Admin(SQLModel, table=True):
 class WhatsAppGroup(SQLModel, table=True): # type: ignore
     """Now series-specific with access level controls"""
     id: Optional[int] = Field(default=None, primary_key=True)
-    series_id: Optional[int] = Field(default=None, foreign_key="series.id")  # Inherited from series
     name: str  # e.g., "Software Engineering"
-    original_link: str
-    
-    # NEW: Access Control Fields
-    access_level: str = "global"  # "global", "series", "department"
-    # access_level explanation:
-    # - "global": Available to all series
-    # - "series": Only available to students in series_id
-    # - "department": Only available to students in specific department within series_id
-    
-    department: Optional[str] = None  # Used when access_level == "department"
-    # e.g., "Software Engineering", "Computer Science"
-    
     description: Optional[str] = None  # e.g., "Join our Software Engineering community"
+    original_link: str
     icon_emoji: Optional[str] = None  # e.g., "💻", "🔧"
-    
-    created_by: Optional[int] = None  # admin ID
+    access_level: str = "Series-Specific"  # Series-Specific, Department-Wide, All-Students
+    series_id: Optional[int] = Field(default=None, foreign_key="series.id")
+    department: Optional[str] = None
+    gender_restriction: str = "All"  # All, Male, Female, Other, Male-Female (no Other)
+    status: str = "Active"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
