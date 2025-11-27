@@ -4,6 +4,44 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="/static/css/manage_groups.css">
+<style>
+    .gender-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 12px;
+        margin-top: 10px;
+    }
+
+    .gender-radio {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        border: 2px solid #ddd;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .gender-radio input[type="radio"] {
+        margin-right: 8px;
+        cursor: pointer;
+    }
+
+    .gender-radio:hover {
+        border-color: #003366;
+        background-color: #f0f0f0;
+    }
+
+    .gender-radio input[type="radio"]:checked {
+        accent-color: #003366;
+    }
+
+    .help-text {
+        font-size: 12px;
+        color: #666;
+        margin-top: 5px;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -12,10 +50,6 @@
     <h2>WhatsApp Group Management</h2>
     <button id="add-group-btn" class="btn-primary">+ Add New Group</button>
   </div>
-
-  {% if message %}
-    <div class="alert alert-{{ message_type }}">{{ message }}</div>
-  {% endif %}
 
   <!-- Groups Table -->
   <div class="table-container">
@@ -27,6 +61,7 @@
           <th>Description</th>
           <th>Access Level</th>
           <th>Series/Department</th>
+          <th>Gender Restriction</th>
           <th>Status</th>
           <th>Created</th>
           <th>Actions</th>
@@ -133,6 +168,34 @@
           <option value="Cybersecurity">Cybersecurity</option>
         </select>
         <small>Which department in the selected series?</small>
+      </div>
+
+      <!-- NEW: Gender Restriction (ADDED, NOT REPLACING) -->
+      <div class="form-group">
+        <label>Gender Restriction</label>
+        <div class="help-text">Who can access this group based on gender? (optional)</div>
+        <div class="gender-options">
+          <label class="gender-radio">
+            <input type="radio" name="gender_restriction" value="All" checked>
+            <span>👥 All Genders</span>
+          </label>
+          <label class="gender-radio">
+            <input type="radio" name="gender_restriction" value="Male">
+            <span>👨 Male Only</span>
+          </label>
+          <label class="gender-radio">
+            <input type="radio" name="gender_restriction" value="Female">
+            <span>👩 Female Only</span>
+          </label>
+          <label class="gender-radio">
+            <input type="radio" name="gender_restriction" value="Male-Female">
+            <span>👨👩 Male & Female</span>
+          </label>
+          <label class="gender-radio">
+            <input type="radio" name="gender_restriction" value="Other">
+            <span>✨ Other Only</span>
+          </label>
+        </div>
       </div>
 
       <!-- Status -->
