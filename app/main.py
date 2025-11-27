@@ -366,20 +366,39 @@ async def dashboard(request: Request, current_user: Student = Depends(get_curren
                 select(WhatsAppGroup).where(WhatsAppGroup.is_active == True)
             ).all()
             
-            # Filter based on access level
+            # Filter based on access level AND gender
             accessible_groups = []
             for group in groups:
-                # Global access - show to everyone
+                # Check ACCESS LEVEL (keep existing logic)
+                can_access = False
+                
+                # Global access - show to everyone (if gender matches)
                 if group.access_level == "global":
-                    accessible_groups.append(group) # type: ignore
+                    can_access = True
                 # Series-specific access
                 elif group.access_level == "series" and group.series_id == current_user.series_id:
-                    accessible_groups.append(group) # type: ignore
+                    can_access = True
                 # Department-specific access
                 elif group.access_level == "department" and group.series_id == current_user.series_id and group.department == current_user.department:
+                    can_access = True
+                
+                # ✅ NEW: Check GENDER RESTRICTION (only if access_level already allows)
+                if can_access:
+                    if group.gender_restriction == "All":
+                        pass  # All genders can access
+                    elif group.gender_restriction == "Male":
+                        can_access = (current_user.gender == "Male")
+                    elif group.gender_restriction == "Female":
+                        can_access = (current_user.gender == "Female")
+                    elif group.gender_restriction == "Other":
+                        can_access = (current_user.gender == "Other")
+                    elif group.gender_restriction == "Male-Female":
+                        can_access = (current_user.gender in ["Male", "Female"])
+                
+                if can_access:
                     accessible_groups.append(group) # type: ignore
             
-            # Generate tokens for accessible groups
+            # Generate tokens for accessible groups (rest of logic stays same)
             for group in accessible_groups: # type: ignore
                 existing_token = session.exec(select(AccessToken).where(
                     AccessToken.student_id == current_user.id,
@@ -531,7 +550,7 @@ async def redirect_link(request: Request, token: str):
                 "request": request,
                 "group_name": group.name,
                 "group_description": group.description,
-                "original_link": group.original_link,
+                "original_link": group.original_link, # type: ignore
                 "os_type": os_type,
                 "device_type": device_type,
                 "is_whatsapp_installed": is_whatsapp_installed,
@@ -851,11 +870,13 @@ async def admin_regenerate_user_passcode( # pyright: ignore[reportUnknownParamet
         else:
             print(f"⚠️ Failed to send passcode email to {user.email}")
         
-        # RETURN: Include email address in response
+        # RETURN: Include all necessary data for success display
         return {
             "success": True, 
+            "message": "Passcode regenerated successfully",
             "passcode": new_passcode, 
-            "email": user.email,  # ← ADD THIS
+            "email": user.email,
+            "name": user.name,
             "email_sent": email_sent
         } # type: ignore
 
@@ -1216,6 +1237,7 @@ async def add_whatsapp_group(
     department: Optional[str] = Form(None),
     description: Optional[str] = Form(None),
     icon_emoji: Optional[str] = Form(None),
+    gender_restriction: str = Form("All"),  # ADD THIS LINE
     current_admin: Admin = Depends(get_current_admin)
 ):
     """Add a new WhatsApp group (admin/super_admin only)"""
@@ -1244,14 +1266,15 @@ async def add_whatsapp_group(
         # Create new group
         new_group = WhatsAppGroup(
             name=name,
-            original_link=original_link,
+            original_link=original_link, # type: ignore
             access_level=access_level,
             series_id=series_id if access_level != "global" else None,
             department=department if access_level == "department" else None,
             description=description,
             icon_emoji=icon_emoji or "📱",
+            gender_restriction=gender_restriction,  # ADD THIS LINE
             is_active=True,
-            created_by=admin_id  # Use stored admin_id, not current_admin.id
+            created_by=admin_id  # type: ignore
         )
         
         session.add(new_group)
@@ -1265,13 +1288,13 @@ async def add_whatsapp_group(
             action="create_group",
             target_type="whatsapp_group",  # type: ignore
             target_id=group_id,  # type: ignore
-            details=f"Created WhatsApp group: {name} (Access: {access_level})",
+            details=f"Created WhatsApp group: {name} (Access: {access_level}, Gender: {gender_restriction})",  # UPDATE MESSAGE
             created_at=datetime.utcnow()  # type: ignore
         )
         session.add(audit)
         session.commit()
         
-        print(f"WhatsApp group created: {name} (ID: {group_id})")
+        print(f"WhatsApp group created: {name} (ID: {group_id}, Gender: {gender_restriction})")
     
     # Redirect OUTSIDE session
     return RedirectResponse(url="/admin/manage-groups?success=Group created successfully", status_code=303)
@@ -1297,12 +1320,13 @@ async def get_group_data( # type: ignore
         return {
             "id": group.id,
             "name": group.name,
-            "original_link": group.original_link,
+            "original_link": group.original_link, # type: ignore
             "access_level": group.access_level,
             "series_id": group.series_id,
             "department": group.department,
             "description": group.description,
             "icon_emoji": group.icon_emoji,
+            "gender_restriction": group.gender_restriction,  # ADD THIS LINE
             "is_active": group.is_active,
             "created_at": group.created_at.isoformat()
         } # type: ignore
@@ -1318,6 +1342,7 @@ async def update_whatsapp_group(
     department: Optional[str] = Form(None),
     description: Optional[str] = Form(None),
     icon_emoji: Optional[str] = Form(None),
+    gender_restriction: str = Form("All"),  # ADD THIS LINE
     is_active: str = Form("true"),
     current_admin: Admin = Depends(get_current_admin)
 ):
@@ -1344,6 +1369,7 @@ async def update_whatsapp_group(
         group.department = department if access_level == "department" else None
         group.description = description
         group.icon_emoji = icon_emoji
+        group.gender_restriction = gender_restriction  # ADD THIS LINE
         group.is_active = is_active == "true"
         group.updated_at = datetime.now(timezone.utc)
         
@@ -1356,7 +1382,7 @@ async def update_whatsapp_group(
             action="update_group",
             target_type="whatsapp_group",
             target_id=group.id, # type: ignore
-            details=f"Updated group: {name}"
+            details=f"Updated group: {name} (Gender: {gender_restriction})"  # ADD THIS LINE
         )
         session.add(audit)
         session.commit()
@@ -1437,8 +1463,8 @@ async def get_groups_list(current_admin: Admin = Depends(get_current_admin)) -> 
                     "department": g.department,
                     "description": g.description,
                     "icon_emoji": g.icon_emoji,
+                    "gender_restriction": g.gender_restriction,
                     "is_active": g.is_active,
-                    "created_by": g.created_by,
                     "created_at": g.created_at.isoformat()
                 }
                 for g in groups
@@ -1573,23 +1599,17 @@ async def create_admin_from_student(
     department: Optional[str] = Form(None),
     series_id: Optional[int] = Form(None),
     password: str = Form(...),
-    confirm_password: str = Form(...),
-    passcode: str = Form(...),
     current_admin: Admin = Depends(get_current_admin)
 ):
-    """Create admin account from existing student"""
+    """Create admin account from an existing student"""
     if current_admin.role != "super_admin":
-        raise HTTPException(status_code=403, detail="Not authorized")
-
-    if password != confirm_password:
-        return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
-            "request": request,
-            "admin": current_admin,
-            "error": "Passwords do not match"
-        })
-
+        raise HTTPException(status_code=403, detail="Only super admins can create admins")
+    
+    # Generate passcode for the new admin
+    passcode = generate_passcode()
+    
     with Session(engine) as session:
-        # Get the student
+        # Get student
         student = session.get(Student, student_id)
         if not student:
             return templates.TemplateResponse("admin/create_admin_from_student.html", {  # type: ignore
