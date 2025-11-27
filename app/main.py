@@ -1464,7 +1464,7 @@ async def get_groups_list(current_admin: Admin = Depends(get_current_admin)) -> 
                     "department": g.department,
                     "description": g.description,
                     "icon_emoji": g.icon_emoji,
-                    "gender_restriction": g.gender_restriction,
+                    "gender_restriction": g.gender_restriction or "All",  # ENSURE THIS IS INCLUDED
                     "is_active": g.is_active,
                     "created_at": g.created_at.isoformat()
                 }
