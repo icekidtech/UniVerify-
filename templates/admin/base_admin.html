@@ -66,6 +66,23 @@
     </footer>
 
     <script src="/static/js/admin-base.js"></script>
+    
+    <!-- AUTO-REFRESH ADMIN PAGES EVERY 20 SECONDS -->
+    <script>
+        // Auto-refresh admin pages every 20 seconds (20000 ms)
+        // This keeps the dashboard and request list updated automatically
+        setInterval(function() {
+            // Only refresh if not on a detail/edit page
+            const currentPath = window.location.pathname;
+            const isDetailPage = currentPath.includes('/users/') || 
+                                currentPath.includes('/manage-groups/edit');
+            
+            if (!isDetailPage) {
+                location.reload();
+            }
+        }, 20000); // 20 seconds
+    </script>
+    
     {% block extra_js %}{% endblock %}
 </body>
 </html>
