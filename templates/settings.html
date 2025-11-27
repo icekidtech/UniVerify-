@@ -62,11 +62,16 @@
           <input type="tel" id="user-phone" name="phone" value="{{ user.phone }}" required />
         </div>
 
-        <!-- Gender Field - READ ONLY -->
+        <!-- NEW: Gender Field -->
         <div class="form-group">
           <label for="user-gender">Gender</label>
-          <input type="text" id="user-gender" value="{{ user.gender }}" disabled />
-          <small>Gender cannot be changed after registration</small>
+          <select id="user-gender" name="gender" required>
+            <option value="">-- Select Your Gender --</option>
+            <option value="Male" {% if user.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option value="Female" {% if user.gender == 'Female' %}selected{% endif %}>Female</option>
+            <option value="Other" {% if user.gender == 'Other' %}selected{% endif %}>Other</option>
+          </select>
+          <small>This helps determine which groups you can access</small>
         </div>
 
         <div class="form-group">
