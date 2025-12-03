@@ -66,3 +66,30 @@ class PositionResponse(BaseModel):
     
     class Config:
         from_attributes = True
+
+class ApplicationCreate(BaseModel):
+    """Schema for creating an application"""
+    bio_text: Optional[str] = Field(None, max_length=500)
+    use_existing_photo: bool = True
+
+class ApplicationResponse(BaseModel):
+    """Schema for application response"""
+    id: int
+    student_id: int
+    position_id: int
+    status: str  # pending, approved, rejected
+    bio_text: Optional[str] = None
+    created_at: datetime
+    reviewed_at: Optional[datetime] = None
+    reviewed_by: Optional[int] = None
+    
+    class Config:
+        from_attributes = True
+
+class ApplicationApprovalResponse(BaseModel):
+    """Schema for approval response"""
+    id: int
+    status: str
+    candidate_id: int
+    message: str
+    timestamp: datetime
