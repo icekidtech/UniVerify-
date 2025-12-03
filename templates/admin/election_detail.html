@@ -1,0 +1,236 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}{{ election.name }} - Election Details{% endblock %}
+
+{% block content %}
+<div class="election-detail-container">
+    <!-- Header -->
+    <div class="detail-header">
+        <div class="header-info">
+            <h1>{{ election.name }}</h1>
+            <span class="status-badge status-{{ election.state }}">
+                {{ election.state | replace('_', ' ') | title }}
+            </span>
+            <span class="type-badge badge-{{ election.type }}">{{ election.type | title }}</span>
+        </div>
+        <div class="header-actions">
+            {% if election.state == 'draft' %}
+                <button class="btn-edit" onclick="editElectionDetail()">Edit</button>
+                <button class="btn-delete" onclick="confirmDeleteElection()">Delete</button>
+            {% endif %}
+            {% if election.state != 'results_published' %}
+                <button class="btn-action" onclick="transitionState()">
+                    {% if election.state == 'draft' %}Activate{% elif election.state == 'active' %}Close Voting{% else %}Publish Results{% endif %}
+                </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Election Info -->
+    <div class="info-section">
+        <div class="info-grid">
+            <div class="info-item">
+                <label>Election Type</label>
+                <p>{{ election.type | title }}</p>
+            </div>
+            <div class="info-item">
+                <label>Start Date</label>
+                <p>{{ election.start_datetime.strftime('%b %d, %Y %H:%M') }}</p>
+            </div>
+            <div class="info-item">
+                <label>End Date</label>
+                <p>{{ election.end_datetime.strftime('%b %d, %Y %H:%M') }}</p>
+            </div>
+            <div class="info-item">
+                <label>Created</label>
+                <p>{{ election.created_at.strftime('%b %d, %Y') }}</p>
+            </div>
+            <div class="info-item">
+                <label>Positions</label>
+                <p>{{ positions | length }}</p>
+            </div>
+            <div class="info-item">
+                <label>Total Votes</label>
+                <p>{{ election.vote_count }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Positions Section -->
+    <div class="positions-section">
+        <div class="section-header">
+            <h2>📍 Positions</h2>
+            {% if election.state == 'draft' %}
+                <button class="btn-primary" onclick="showAddPositionModal()">
+                    + Add Position
+                </button>
+            {% endif %}
+        </div>
+
+        {% if positions %}
+        <div class="positions-grid">
+            {% for position in positions %}
+            <div class="position-card">
+                <div class="card-header">
+                    <h3>{{ position.name }}</h3>
+                    {% if position.is_hardcoded %}
+                    <span class="badge-info">Hardcoded</span>
+                    {% endif %}
+                </div>
+                
+                <div class="card-body">
+                    <div class="card-row">
+                        <label>Gender Restriction</label>
+                        <span>{{ position.gender_restriction }}</span>
+                    </div>
+                    {% if position.series_id %}
+                    <div class="card-row">
+                        <label>Series ID</label>
+                        <span>{{ position.series_id }}</span>
+                    </div>
+                    {% endif %}
+                    {% if position.department %}
+                    <div class="card-row">
+                        <label>Department</label>
+                        <span>{{ position.department }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="card-row">
+                        <label>Candidates</label>
+                        <span class="count-badge">{{ position.candidate_count }}</span>
+                    </div>
+                    <div class="card-row">
+                        <label>Applications</label>
+                        <span class="count-badge">{{ position.application_count }}</span>
+                    </div>
+                </div>
+
+                {% if election.state == 'draft' %}
+                <div class="card-actions">
+                    <button class="btn-small-edit" onclick="editPosition({{ position.id }})">Edit</button>
+                    <button class="btn-small-delete" onclick="deletePosition({{ position.id }})">Delete</button>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>No positions yet. Add one to get started!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Position Modal -->
+<div id="addPositionModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('addPositionModal')">&times;</span>
+        <h2>Add Position</h2>
+        
+        <form id="addPositionForm" onsubmit="handleAddPosition(event)">
+            <div class="form-group">
+                <label for="positionPreset">Preset Positions (optional)</label>
+                <select id="positionPreset" onchange="setPresetPosition()">
+                    <option value="">-- Choose or enter custom --</option>
+                    <option value="President">President</option>
+                    <option value="Vice President">Vice President</option>
+                    <option value="Secretary">Secretary</option>
+                    <option value="Treasurer">Treasurer</option>
+                    <option value="Welfare Officer">Welfare Officer</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="positionName">Position Name *</label>
+                <input type="text" id="positionName" required maxlength="255" placeholder="e.g., President">
+            </div>
+
+            <div class="form-group">
+                <label for="genderRestriction">Gender Restriction *</label>
+                <select id="genderRestriction" required>
+                    <option value="All">All</option>
+                    <option value="Male">Male Only</option>
+                    <option value="Female">Female Only</option>
+                    <option value="Other">Other</option>
+                    <option value="Male-Female">Male & Female</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="seriesId">Series (optional)</label>
+                    <select id="seriesId">
+                        <option value="">None</option>
+                        {% for series in available_series %}
+                        <option value="{{ series.id }}">{{ series.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="department">Department (optional)</label>
+                    <input type="text" id="department" placeholder="e.g., Software Engineering">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Add Position</button>
+                <button type="button" class="btn-secondary" onclick="closeModal('addPositionModal')">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Position Modal -->
+<div id="editPositionModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('editPositionModal')">&times;</span>
+        <h2>Edit Position</h2>
+        
+        <form id="editPositionForm" onsubmit="handleEditPosition(event)">
+            <input type="hidden" id="editPositionId">
+            
+            <div class="form-group">
+                <label for="editPositionName">Position Name *</label>
+                <input type="text" id="editPositionName" required maxlength="255">
+            </div>
+
+            <div class="form-group">
+                <label for="editGenderRestriction">Gender Restriction *</label>
+                <select id="editGenderRestriction" required>
+                    <option value="All">All</option>
+                    <option value="Male">Male Only</option>
+                    <option value="Female">Female Only</option>
+                    <option value="Other">Other</option>
+                    <option value="Male-Female">Male & Female</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="editSeriesId">Series (optional)</label>
+                    <select id="editSeriesId">
+                        <option value="">None</option>
+                        {% for series in available_series %}
+                        <option value="{{ series.id }}">{{ series.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editDepartment">Department (optional)</label>
+                    <input type="text" id="editDepartment">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Save Changes</button>
+                <button type="button" class="btn-secondary" onclick="closeModal('editPositionModal')">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="/static/js/voting_election_detail.js"></script>
+<link rel="stylesheet" href="/static/css/voting_election_detail.css">
+
+{% endblock %}
