@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Vote - {{ election.name }}{% endblock %}
+
+{% block content %}
+<div class="ballot-container">
+    <!-- Header -->
+    <div class="ballot-header">
+        <h1>🗳️ Vote for {{ election.name }}</h1>
+        <div class="voting-info">
+            <div class="timer" id="votingTimer">
+                <span class="label">Time Remaining:</span>
+                <span class="time" id="timeDisplay"></span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress" id="votingProgress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Positions -->
+    <div class="ballot-positions">
+        {% for position in ballot.positions %}
+        <div class="position-section">
+            <!-- Position Header -->
+            <div class="position-header">
+                <h2>{{ position.name }}</h2>
+                {% if not position.eligible %}
+                <div class="ineligible-badge">
+                    ⚠️ You are not eligible for this position
+                    <span class="reason">{{ position.eligibility_reason }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Candidates Grid -->
+            {% if position.eligible %}
+            <div class="candidates-grid">
+                {% for candidate in position.candidates %}
+                <div class="candidate-card" data-position="{{ position.id }}" data-candidate="{{ candidate.id }}">
+                    <!-- Photo -->
+                    <div class="candidate-photo">
+                        <img src="{{ candidate.photo_path }}" alt="{{ candidate.name }}">
+                        {% if ballot.student_votes.get(position.id) == candidate.id %}
+                        <div class="voted-badge">✓ Your Vote</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Info -->
+                    <div class="candidate-info">
+                        <h3>{{ candidate.name }}</h3>
+                        {% if candidate.bio %}
+                        <p class="bio">{{ candidate.bio }}</p>
+                        {% endif %}
+                        <div class="candidate-meta">
+                            <span class="series">{{ candidate.series_id or '—' }}</span>
+                            <span class="department">{{ candidate.department or '—' }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Vote Button -->
+                    <button class="vote-btn" onclick="castVote({{ position.id }}, {{ candidate.id }})">
+                        {% if ballot.student_votes.get(position.id) == candidate.id %}
+                        ✓ Voted
+                        {% else %}
+                        Vote
+                        {% endif %}
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="ineligible-notice">
+                <p>You are not eligible to vote for this position</p>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Actions -->
+    <div class="ballot-actions">
+        <button class="btn-primary" onclick="submitBallot()">Submit Votes</button>
+        <a href="/elections/{{ election.id }}" class="btn-secondary">View Election</a>
+    </div>
+</div>
+
+<script src="/static/js/voting_ballot.js"></script>
+<link rel="stylesheet" href="/static/css/voting_ballot.css">
+{% endblock %}
