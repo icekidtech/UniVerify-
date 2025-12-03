@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Results - {{ election.name }}{% endblock %}
+
+{% block content %}
+<div class="results-container">
+    <!-- Celebration Header -->
+    <div class="celebration-header">
+        <h1>🎉 Results for {{ election.name }}</h1>
+        <p class="published-at">Published: {{ election.published_at.strftime('%B %d, %Y at %H:%M') }}</p>
+    </div>
+
+    <!-- Statistics -->
+    <div class="statistics-section">
+        <div class="stat-card">
+            <div class="stat-label">Total Votes</div>
+            <div class="stat-value">{{ statistics.total_votes }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Participation</div>
+            <div class="stat-value">{{ statistics.participation_rate }}%</div>
+            <div class="stat-meta">{{ statistics.total_votes }}/{{ statistics.total_eligible_voters }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Positions</div>
+            <div class="stat-value">{{ positions | length }}</div>
+        </div>
+    </div>
+
+    <!-- Results Per Position -->
+    <div class="results-positions">
+        {% for position in positions %}
+        <div class="position-results">
+            <!-- Position Title -->
+            <div class="position-title">
+                <h2>🏆 {{ position.position_name }}</h2>
+                <p class="vote-count">{{ position.total_votes_for_position }} votes cast</p>
+            </div>
+
+            <!-- Winner -->
+            {% if position.winner %}
+            <div class="winner-section">
+                <div class="winner-badge">1st Place</div>
+                <div class="winner-card">
+                    <img src="{{ position.winner.photo }}" alt="{{ position.winner.candidate_name }}" class="winner-photo">
+                    <div class="winner-info">
+                        <h3>{{ position.winner.candidate_name }}</h3>
+                        <p class="winner-email">{{ position.winner.candidate_email }}</p>
+                        <div class="vote-stats">
+                            <span class="votes">{{ position.winner.votes }} votes</span>
+                            <span class="percentage">{{ position.winner.percentage }}%</span>
+                        </div>
+                    </div>
+                    {% if position.has_tie %}
+                    <div class="tie-warning">⚠️ TIE</div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Other Candidates -->
+            {% if position.candidates | length > 1 %}
+            <div class="other-candidates">
+                <p class="section-label">Other Candidates</p>
+                {% for candidate in position.candidates[1:] %}
+                <div class="result-row">
+                    <div class="rank-badge">{{ candidate.rank }}</div>
+                    <img src="{{ candidate.photo }}" alt="{{ candidate.candidate_name }}" class="result-photo">
+                    <div class="result-info">
+                        <h4>{{ candidate.candidate_name }}</h4>
+                        <p>{{ candidate.votes }} votes • {{ candidate.percentage }}%</p>
+                    </div>
+                    <div class="vote-bar">
+                        <div class="bar-fill" style="width: {{ candidate.percentage }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Share Results -->
+    <div class="share-section">
+        <button class="btn-share" onclick="shareResults()">📤 Share Results</button>
+        <a href="/" class="btn-secondary">Back to Home</a>
+    </div>
+</div>
+
+<script src="/static/js/voting_results.js"></script>
+<link rel="stylesheet" href="/static/css/voting_results.css">
+{% endblock %}
