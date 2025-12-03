@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Apply for {{ position.name }}{% endblock %}
+
+{% block content %}
+<div class="apply-container">
+    <!-- Header -->
+    <div class="apply-header">
+        <h1>📝 Apply for {{ position.name }}</h1>
+        <p class="election-name">{{ election.name }}</p>
+    </div>
+
+    <!-- Eligibility Info -->
+    <div class="eligibility-card">
+        <h3>✅ Eligibility Requirements</h3>
+        <div class="eligibility-list">
+            <div class="eligibility-item">
+                <span class="label">Gender Restriction:</span>
+                <span class="value">{{ position.gender_restriction }}</span>
+                <span class="status">{% if is_eligible_gender %}✓{% else %}✗{% endif %}</span>
+            </div>
+            {% if position.series_id %}
+            <div class="eligibility-item">
+                <span class="label">Series Required:</span>
+                <span class="value">Series {{ position.series_id }}</span>
+                <span class="status">{% if is_eligible_series %}✓{% else %}✗{% endif %}</span>
+            </div>
+            {% endif %}
+            {% if position.department %}
+            <div class="eligibility-item">
+                <span class="label">Department:</span>
+                <span class="value">{{ position.department }}</span>
+                <span class="status">{% if is_eligible_dept %}✓{% else %}✗{% endif %}</span>
+            </div>
+            {% endif %}
+        </div>
+        <p class="eligibility-status">✅ You are eligible to apply!</p>
+    </div>
+
+    <!-- Application Form -->
+    <form id="applicationForm" class="application-form" enctype="multipart/form-data">
+        <!-- Photo Selection -->
+        <div class="form-section">
+            <h3>📸 Photo</h3>
+            
+            <div class="photo-options">
+                <label class="radio-option">
+                    <input type="radio" name="photoOption" value="existing" checked onchange="togglePhotoOption()">
+                    <span>Use my existing profile photo</span>
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="photoOption" value="new" onchange="togglePhotoOption()">
+                    <span>Upload a new photo</span>
+                </label>
+            </div>
+
+            <!-- Existing Photo Preview -->
+            <div id="existingPhotoSection" class="photo-section">
+                <div class="photo-preview">
+                    <img src="{{ student.photo_path }}" alt="Your profile photo">
+                    <p class="photo-label">Your current profile photo</p>
+                </div>
+            </div>
+
+            <!-- New Photo Upload -->
+            <div id="newPhotoSection" class="photo-section" style="display: none;">
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="photoFile" name="photoFile" accept="image/*" style="display: none;" onchange="previewPhoto()">
+                    <div class="upload-placeholder">
+                        <p>📤 Click to upload or drag & drop</p>
+                        <p class="text-small">PNG, JPG, GIF up to 5MB</p>
+                    </div>
+                </div>
+                <div id="photoPreview" class="photo-preview" style="display: none;">
+                    <img id="previewImage" src="" alt="Preview">
+                    <button type="button" class="btn-small-secondary" onclick="clearPhoto()">Change Photo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bio Section -->
+        <div class="form-section">
+            <h3>✍️ Bio (Optional)</h3>
+            <textarea 
+                id="bioText" 
+                name="bioText" 
+                placeholder="Tell voters why you're a great candidate... (max 500 characters)"
+                maxlength="500"
+                class="bio-textarea"
+            ></textarea>
+            <div class="char-counter">
+                <span id="charCount">0</span> / 500 characters
+            </div>
+        </div>
+
+        <!-- Terms -->
+        <div class="form-section">
+            <label class="checkbox">
+                <input type="checkbox" id="agreeTerms" required>
+                <span>I confirm that all information provided is accurate and truthful</span>
+            </label>
+        </div>
+
+        <!-- Actions -->
+        <div class="form-actions">
+            <button type="submit" class="btn-primary" onclick="submitApplication(event)">
+                Submit Application
+            </button>
+            <a href="/elections/{{ election.id }}/vote" class="btn-secondary">
+                Back to Election
+            </a>
+        </div>
+    </form>
+</div>
+
+<script src="/static/js/voting_apply.js"></script>
+<link rel="stylesheet" href="/static/css/voting_apply.css">
+{% endblock %}
