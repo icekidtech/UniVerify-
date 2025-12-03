@@ -1,0 +1,107 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Review Candidate Applications{% endblock %}
+
+{% block content %}
+<div class="manage-applications-container">
+    <!-- Header -->
+    <div class="section-header">
+        <h1>📋 Candidate Applications</h1>
+        <p class="election-info">{{ election.name }} • {{ applications | length }} applications</p>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-section">
+        <select id="statusFilter" onchange="filterApplications()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+        </select>
+
+        <select id="positionFilter" onchange="filterApplications()">
+            <option value="">All Positions</option>
+            {% for position in positions %}
+            <option value="{{ position.id }}">{{ position.name }}</option>
+            {% endfor %}
+        </select>
+
+        <input type="text" id="searchStudent" placeholder="Search by student name..." onkeyup="filterApplications()">
+    </div>
+
+    <!-- Applications Grid -->
+    <div class="applications-grid">
+        {% for application in applications %}
+        <div class="application-card" data-status="{{ application.status }}" data-position="{{ application.position.id }}">
+            <!-- Header -->
+            <div class="card-header">
+                <div class="applicant-info">
+                    <img src="{{ application.student.photo_path }}" alt="{{ application.student.name }}" class="student-photo">
+                    <div class="student-details">
+                        <h3>{{ application.student.name }}</h3>
+                        <p class="student-meta">{{ application.student.email }}</p>
+                    </div>
+                </div>
+                <span class="status-badge status-{{ application.status }}">
+                    {{ application.status | title }}
+                </span>
+            </div>
+
+            <!-- Body -->
+            <div class="card-body">
+                <div class="info-row">
+                    <label>Position</label>
+                    <span>{{ application.position.name }}</span>
+                </div>
+                <div class="info-row">
+                    <label>Series</label>
+                    <span>{% if application.student.series_id %}{{ application.student.series_id }}{% else %}—{% endif %}</span>
+                </div>
+                <div class="info-row">
+                    <label>Department</label>
+                    <span>{{ application.student.department }}</span>
+                </div>
+                <div class="info-row">
+                    <label>Gender</label>
+                    <span>{{ application.student.gender }}</span>
+                </div>
+
+                {% if application.bio_text %}
+                <div class="bio-section">
+                    <label>Bio</label>
+                    <p class="bio-text">{{ application.bio_text }}</p>
+                </div>
+                {% endif %}
+
+                <div class="info-row">
+                    <label>Applied</label>
+                    <span>{{ application.created_at.strftime('%b %d, %Y %H:%M') }}</span>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            {% if application.status == 'pending' %}
+            <div class="card-actions">
+                <button class="btn-approve" onclick="approveApplication({{ application.id }})">
+                    ✓ Approve
+                </button>
+                <button class="btn-reject" onclick="rejectApplication({{ application.id }})">
+                    ✗ Reject
+                </button>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Empty State -->
+    {% if not applications %}
+    <div class="empty-state">
+        <p>📭 No applications yet.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script src="/static/js/voting_manage_applications.js"></script>
+<link rel="stylesheet" href="/static/css/voting_manage_applications.css">
+{% endblock %}
