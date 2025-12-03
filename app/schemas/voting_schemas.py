@@ -36,3 +36,33 @@ class ElectionResponse(BaseModel):
     
     class Config:
         from_attributes = True
+
+class PositionCreate(BaseModel):
+    """Schema for creating a position"""
+    name: str = Field(..., min_length=1, max_length=255)
+    gender_restriction: str = Field(default="All", description="All, Male, Female, Other, Male-Female")
+    series_id: Optional[int] = None
+    department: Optional[str] = None
+    is_hardcoded: Optional[bool] = False
+
+class PositionUpdate(BaseModel):
+    """Schema for updating a position"""
+    name: Optional[str] = None
+    gender_restriction: Optional[str] = None
+    series_id: Optional[int] = None
+    department: Optional[str] = None
+
+class PositionResponse(BaseModel):
+    """Schema for position response"""
+    id: int
+    name: str
+    gender_restriction: str
+    series_id: Optional[int] = None
+    department: Optional[str] = None
+    is_hardcoded: bool
+    candidate_count: int = 0
+    application_count: int = 0
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
