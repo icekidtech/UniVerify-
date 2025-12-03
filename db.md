@@ -12,3 +12,10 @@ class Settings(BaseSettings):
 settings = Settings()
 
 ```
+
+# Running Migrations
+
+```
+cd /home/icekid/Projects/UniVerify
+python -m app.models.run_migration
+```
