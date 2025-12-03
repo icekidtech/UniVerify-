@@ -5,7 +5,7 @@ Execute this once after setting up the database
 
 import os
 from sqlalchemy import text
-from app.database import engine, get_session # type: ignore
+from app.database import engine # type: ignore
 from sqlmodel import SQLModel
 
 def run_voting_migration():
