@@ -1,8 +1,17 @@
-from sqlmodel import SQLModel, Field, Relationship # type: ignore
-from sqlalchemy import UniqueConstraint  # ✅ ADD THIS IMPORT
+"""
+SQLModel database models for UniVerify
+Includes: Series, Student, Admin, Elections, Voting, Audit
+"""
+
+from sqlmodel import SQLModel, Field, Relationship, Session, create_engine  # type: ignore
+from sqlalchemy import UniqueConstraint  # ✅ Import UniqueConstraint
 from enum import Enum
 from datetime import datetime, timezone
 from typing import Optional, List
+
+# ═════════════════════════════════════════════════════════════
+# FOUNDATION MODELS
+# ═════════════════════════════════════════════════════════════
 
 class Series(SQLModel, table=True):
     """Represents a student series/cohort (e.g., 024, 025)"""
@@ -14,16 +23,18 @@ class Series(SQLModel, table=True):
     created_by: Optional[int] = None  # super_admin ID
     is_active: bool = True
 
+
 class Student(SQLModel, table=True):
+    """Student model with voting eligibility"""
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str
     email: str = Field(unique=True)
     phone: str = Field(unique=True)
     reg_number: str = Field(unique=True)
     department: str
-    gender: str  # NEW: "Male", "Female", "Other"
+    gender: str  # "Male", "Female", "Other"
     photo_path: str
-    proof_of_admission_path: str  # NEW: PDF/Image path from Cloudinary
+    proof_of_admission_path: str  # PDF/Image from Cloudinary
     passcode: str
     passcode_hash: Optional[str] = None
     series_id: Optional[int] = Field(default=None, foreign_key="series.id")
@@ -32,80 +43,102 @@ class Student(SQLModel, table=True):
     approved_at: Optional[datetime] = None
     approved_by: Optional[int] = None
     is_active: bool = True
+    
+    # FIX: Define relationships AFTER all models are loaded
+    # These will be populated later
+    candidate_applications: List["CandidateApplication"] = Relationship(
+        back_populates="student",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    votes: List["Vote"] = Relationship(
+        back_populates="student",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+
 
 class Admin(SQLModel, table=True):
-    """Now created FROM an existing student account"""
+    """Admin model - created from existing student account"""
     id: Optional[int] = Field(default=None, primary_key=True)
     student_id: Optional[int] = Field(default=None, foreign_key="student.id")
     email: str = Field(unique=True)
     password_hash: str
     name: str
-    passcode: str = ""  # Keep for backward compatibility
-    passcode_hash: Optional[str] = None  # NEW: Hashed passcode
+    passcode: str = ""
+    passcode_hash: Optional[str] = None
     phone: Optional[str] = None
     role: str  # "super_admin", "admin"
     series_id: Optional[int] = Field(default=None, foreign_key="series.id")
     department: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    created_by: Optional[int] = None  # super_admin ID
+    created_by: Optional[int] = None
     is_active: bool = True
 
-class WhatsAppGroup(SQLModel, table=True): # type: ignore
-    """Now series-specific with access level controls"""
+
+class WhatsAppGroup(SQLModel, table=True):  # type: ignore
+    """WhatsApp group model - series-specific with access control"""
     id: Optional[int] = Field(default=None, primary_key=True)
-    name: str  # e.g., "Software Engineering"
-    description: Optional[str] = None  # e.g., "Join our Software Engineering community"
+    name: str
+    description: Optional[str] = None
     original_link: str
-    icon_emoji: Optional[str] = None  # e.g., "💻", "🔧"
-    access_level: str = "Series-Specific"  # Series-Specific, Department-Wide, All-Students
+    icon_emoji: Optional[str] = None
+    access_level: str = "Series-Specific"
     series_id: Optional[int] = Field(default=None, foreign_key="series.id")
     department: Optional[str] = None
-    gender_restriction: str = "All"  # All, Male, Female, Other, Male-Female (no Other)
+    gender_restriction: str = "All"
     status: str = "Active"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
 
+
 class AccessToken(SQLModel, table=True):
+    """Access tokens for WhatsApp group invitations"""
     id: Optional[int] = Field(default=None, primary_key=True)
     student_id: int = Field(foreign_key="student.id")
     group_id: int = Field(foreign_key="whatsappgroup.id")
-    token: str
+    token: str = Field(unique=True)
     expires_at: datetime
     used: bool = False
     used_at: Optional[datetime] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+
 class AuditLog(SQLModel, table=True):
+    """Audit trail for admin actions"""
     id: Optional[int] = Field(default=None, primary_key=True)
     admin_id: int
-    action: str  # "approve", "reject", "add_group", "delete_group", etc.
-    target_type: str  # "student", "whatsapp_group", etc.
+    action: str
+    target_type: str
     target_id: int
     details: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-# Election State Enum
+
+# ═════════════════════════════════════════════════════════════
+# VOTING SYSTEM MODELS
+# ═════════════════════════════════════════════════════════════
+
 class ElectionState(str, Enum):
+    """Election state enum"""
     DRAFT = "draft"
     ACTIVE = "active"
     VOTING_CLOSED = "voting_closed"
     RESULTS_PUBLISHED = "results_published"
 
-# Election Model
+
 class Election(SQLModel, table=True):
     """Election model"""
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str = Field(index=True)
     type: str  # 'series' or 'departmental'
-    state: str = Field(default="draft")  # draft, active, voting_closed, results_published
+    state: str = Field(default="draft")
     start_datetime: datetime
     end_datetime: datetime
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    created_by: int = Field(foreign_key="admin.id")  # Super admin ID
+    created_by: int = Field(foreign_key="admin.id")
     published_at: Optional[datetime] = None
     
-    # FIX: Use sa_relationship_kwargs for cascade delete
+    # Relationships with cascade delete
     positions: List["Position"] = Relationship(
         back_populates="election",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
@@ -125,7 +158,7 @@ class Election(SQLModel, table=True):
 
 
 class Position(SQLModel, table=True):
-    """Position model"""
+    """Position/office model"""
     id: Optional[int] = Field(default=None, primary_key=True)
     election_id: int = Field(foreign_key="election.id")
     name: str = Field(index=True)
@@ -135,8 +168,8 @@ class Position(SQLModel, table=True):
     is_hardcoded: bool = Field(default=False)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
-    # FIX: Use sa_relationship_kwargs for cascade delete
-    election: Election = Relationship(back_populates="positions")
+    # Relationships
+    election: Optional[Election] = Relationship(back_populates="positions")
     applications: List["CandidateApplication"] = Relationship(
         back_populates="position",
         sa_relationship_kwargs={"cascade": "all, delete-orphan"}
@@ -152,7 +185,8 @@ class Position(SQLModel, table=True):
 
 
 class CandidateApplication(SQLModel, table=True):
-    """Candidate Application model"""
+    """Candidate application model"""
+    __tablename__ = "candidate_application"  # type: ignore 
     id: Optional[int] = Field(default=None, primary_key=True)
     student_id: int = Field(foreign_key="student.id")
     election_id: Optional[int] = Field(default=None, foreign_key="election.id")
@@ -164,16 +198,15 @@ class CandidateApplication(SQLModel, table=True):
     reviewed_by: Optional[int] = None
     
     # Relationships
-    student: Student = Relationship(back_populates="candidate_applications")
-    position: Position = Relationship(back_populates="applications")
+    student: Optional[Student] = Relationship(back_populates="candidate_applications")
+    position: Optional[Position] = Relationship(back_populates="applications")
     election: Optional[Election] = Relationship(back_populates="applications")
 
 
-# Candidate Model (Approved applicant)
 class Candidate(SQLModel, table=True):
     """Candidate model (approved applicant)"""
     id: Optional[int] = Field(default=None, primary_key=True)
-    application_id: int = Field(foreign_key="candidateapplication.id")
+    application_id: int = Field(foreign_key="candidate_application.id") 
     position_id: int = Field(foreign_key="position.id")
     election_id: Optional[int] = Field(default=None, foreign_key="election.id")
     photo_path: Optional[str] = None
@@ -181,8 +214,8 @@ class Candidate(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
     # Relationships
-    application: CandidateApplication = Relationship()
-    position: Position = Relationship(back_populates="candidates")
+    application: Optional[CandidateApplication] = Relationship()
+    position: Optional[Position] = Relationship(back_populates="candidates")
     election: Optional[Election] = Relationship(back_populates="candidates")
     votes: List["Vote"] = Relationship(
         back_populates="candidate",
@@ -191,7 +224,7 @@ class Candidate(SQLModel, table=True):
 
 
 class Vote(SQLModel, table=True):
-    """Vote model"""
+    """Vote model with unique constraint"""
     id: Optional[int] = Field(default=None, primary_key=True)
     student_id: int = Field(foreign_key="student.id")
     election_id: int = Field(foreign_key="election.id")
@@ -199,21 +232,22 @@ class Vote(SQLModel, table=True):
     candidate_id: int = Field(foreign_key="candidate.id")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     
-    # Unique constraint: one vote per student per position
-    __table_args__ = ( # type: ignore
-        UniqueConstraint('student_id', 'position_id', name='uq_student_position_vote'), # type: ignore
+    # Unique constraint - one vote per student per position
+    __table_args__ = (  # type: ignore
+        UniqueConstraint('student_id', 'position_id', name='uq_student_position_vote'),
     )
     
     # Relationships
-    student: Student = Relationship()
-    election: Election = Relationship(back_populates="votes")
-    position: Position = Relationship(back_populates="votes")
-    candidate: Candidate = Relationship(back_populates="votes")
+    student: Optional[Student] = Relationship(back_populates="votes")
+    election: Optional[Election] = Relationship(back_populates="votes")
+    position: Optional[Position] = Relationship(back_populates="votes")
+    candidate: Optional[Candidate] = Relationship(back_populates="votes")
 
 
-# Deleted Vote Model (Track deleted votes to prevent re-voting)
 class DeletedVote(SQLModel, table=True):
-    """Deleted Vote record (audit trail)"""
+    """Deleted vote audit trail"""
+    __tablename__ = "deleted_vote"  # type: ignore
+    
     id: Optional[int] = Field(default=None, primary_key=True)
     student_id: int
     election_id: int
