@@ -1,4 +1,5 @@
 from sqlmodel import SQLModel, Field, Relationship # type: ignore
+from sqlalchemy import UniqueConstraint  # ✅ ADD THIS IMPORT
 from enum import Enum
 from datetime import datetime, timezone
 from typing import Optional, List
@@ -93,108 +94,130 @@ class ElectionState(str, Enum):
 
 # Election Model
 class Election(SQLModel, table=True):
-    """Election metadata and state management"""
+    """Election model"""
     id: Optional[int] = Field(default=None, primary_key=True)
-    name: str = Field(index=True)  # e.g., "2024/2025 Leadership Elections"
-    type: str  # "series" or "departmental"
-    state: ElectionState = Field(default=ElectionState.DRAFT)
+    name: str = Field(index=True)
+    type: str  # 'series' or 'departmental'
+    state: str = Field(default="draft")  # draft, active, voting_closed, results_published
     start_datetime: datetime
     end_datetime: datetime
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: int = Field(foreign_key="admin.id")  # Super admin ID
     published_at: Optional[datetime] = None
-    is_active: bool = True
     
-    # Relationships
-    positions: List["Position"] = Relationship(back_populates="election", cascade_delete=True) # type: ignore
-    applications: List["CandidateApplication"] = Relationship(back_populates="election", cascade_delete=True) # type: ignore
-    votes: List["Vote"] = Relationship(back_populates="election", cascade_delete=True) # type: ignore
+    # FIX: Use sa_relationship_kwargs for cascade delete
+    positions: List["Position"] = Relationship(
+        back_populates="election",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    applications: List["CandidateApplication"] = Relationship(
+        back_populates="election",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    candidates: List["Candidate"] = Relationship(
+        back_populates="election",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    votes: List["Vote"] = Relationship(
+        back_populates="election",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
 
-# Position Model
+
 class Position(SQLModel, table=True):
-    """Office/post to vote for"""
+    """Position model"""
     id: Optional[int] = Field(default=None, primary_key=True)
     election_id: int = Field(foreign_key="election.id")
-    name: str  # e.g., "President", "Secretary", or custom name
-    gender_restriction: str  # "All", "Male", "Female", "Other", "Male-Female"
+    name: str = Field(index=True)
+    gender_restriction: str = Field(default="All")
     series_id: Optional[int] = Field(default=None, foreign_key="series.id")
     department: Optional[str] = None
-    is_hardcoded: bool = False  # True if President/VP/Secretary/Treasurer/Welfare Officer
+    is_hardcoded: bool = Field(default=False)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    is_active: bool = True
     
-    # Relationships
+    # FIX: Use sa_relationship_kwargs for cascade delete
     election: Election = Relationship(back_populates="positions")
-    applications: List["CandidateApplication"] = Relationship(back_populates="position", cascade_delete=True) # type: ignore
-    candidates: List["Candidate"] = Relationship(back_populates="position", cascade_delete=True) # type: ignore
-    votes: List["Vote"] = Relationship(back_populates="position", cascade_delete=True) # type: ignore
+    applications: List["CandidateApplication"] = Relationship(
+        back_populates="position",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    candidates: List["Candidate"] = Relationship(
+        back_populates="position",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
+    votes: List["Vote"] = Relationship(
+        back_populates="position",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
 
-# Candidate Application Model
+
 class CandidateApplication(SQLModel, table=True):
-    """Student applying for a position"""
+    """Candidate Application model"""
     id: Optional[int] = Field(default=None, primary_key=True)
     student_id: int = Field(foreign_key="student.id")
+    election_id: Optional[int] = Field(default=None, foreign_key="election.id")
     position_id: int = Field(foreign_key="position.id")
-    status: str = "pending"  # "pending", "approved", "rejected"
-    bio_text: Optional[str] = None  # Optional bio (max 500 chars)
+    status: str = Field(default="pending")  # pending, approved, rejected
+    bio_text: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     reviewed_at: Optional[datetime] = None
-    reviewed_by: Optional[int] = None  # Super admin ID
-    is_active: bool = True
+    reviewed_by: Optional[int] = None
     
     # Relationships
-    student: "Student" = Relationship(back_populates="candidate_applications")
+    student: Student = Relationship(back_populates="candidate_applications")
     position: Position = Relationship(back_populates="applications")
-    election: Election = Relationship(back_populates="applications")
-    candidate: Optional["Candidate"] = Relationship(back_populates="application")
+    election: Optional[Election] = Relationship(back_populates="applications")
+
 
 # Candidate Model (Approved applicant)
 class Candidate(SQLModel, table=True):
-    """Approved applicant ready for voting"""
+    """Candidate model (approved applicant)"""
     id: Optional[int] = Field(default=None, primary_key=True)
-    application_id: int = Field(foreign_key="candidateapplication.id", unique=True)
+    application_id: int = Field(foreign_key="candidateapplication.id")
     position_id: int = Field(foreign_key="position.id")
-    photo_path: Optional[str] = None  # Cloudinary URL (separate from Student.photo_path)
-    bio_text: Optional[str] = None  # Copied from application
+    election_id: Optional[int] = Field(default=None, foreign_key="election.id")
+    photo_path: Optional[str] = None
+    bio_text: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    is_active: bool = True
     
     # Relationships
-    application: CandidateApplication = Relationship(back_populates="candidate")
+    application: CandidateApplication = Relationship()
     position: Position = Relationship(back_populates="candidates")
-    votes: List["Vote"] = Relationship(back_populates="candidate", cascade_delete=True) # type: ignore
+    election: Optional[Election] = Relationship(back_populates="candidates")
+    votes: List["Vote"] = Relationship(
+        back_populates="candidate",
+        sa_relationship_kwargs={"cascade": "all, delete-orphan"}
+    )
 
-# Vote Model
+
 class Vote(SQLModel, table=True):
-    """Student's vote for a candidate"""
-    __tablename__ = "vote" # type: ignore
-    
+    """Vote model"""
     id: Optional[int] = Field(default=None, primary_key=True)
-    student_id: int = Field(foreign_key="student.id", index=True)
-    position_id: int = Field(foreign_key="position.id", index=True)
+    student_id: int = Field(foreign_key="student.id")
+    election_id: int = Field(foreign_key="election.id")
+    position_id: int = Field(foreign_key="position.id")
     candidate_id: int = Field(foreign_key="candidate.id")
-    election_id: int = Field(foreign_key="election.id", index=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    is_active: bool = True
     
-    # Unique constraint to prevent duplicate votes per position
-    __table_args__ = (UniqueConstraint('student_id', 'position_id', name='uq_student_position_vote'),) # type: ignore
+    # Unique constraint: one vote per student per position
+    __table_args__ = ( # type: ignore
+        UniqueConstraint('student_id', 'position_id', name='uq_student_position_vote'), # type: ignore
+    )
     
     # Relationships
-    student: "Student" = Relationship(back_populates="votes")
+    student: Student = Relationship()
+    election: Election = Relationship(back_populates="votes")
     position: Position = Relationship(back_populates="votes")
     candidate: Candidate = Relationship(back_populates="votes")
-    election: Election = Relationship(back_populates="votes")
+
 
 # Deleted Vote Model (Track deleted votes to prevent re-voting)
 class DeletedVote(SQLModel, table=True):
-    """Track deleted votes to prevent re-voting"""
-    __tablename__ = "deleted_vote" # type: ignore
-    
+    """Deleted Vote record (audit trail)"""
     id: Optional[int] = Field(default=None, primary_key=True)
     student_id: int
+    election_id: int
     position_id: int
+    candidate_id: int
     deleted_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    
-    # Unique constraint to track deleted votes
-    __table_args__ = (UniqueConstraint('student_id', 'position_id', name='uq_deleted_vote'),) # type: ignore
+    reason: Optional[str] = None
