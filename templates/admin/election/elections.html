@@ -3,62 +3,156 @@
 {% block title %}Manage Elections - Admin{% endblock %}
 
 {% block content %}
-<div class="main-content">
-    <div class="page-header">
-        <h2>Elections Management</h2>
-        <button class="btn-primary" onclick="openElectionsModal()">+ New Election</button>
+<link rel="stylesheet" href="/static/css/voting_elections.css">
+
+<div class="elections-container">
+    <div class="header-section">
+        <h1>📋 Election Management</h1>
+        <button class="btn-primary" onclick="showCreateElectionModal()">
+            + Create New Election
+        </button>
     </div>
 
-    {% if elections %}
-    <div class="table-container">
-        <table class="data-table">
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <select id="stateFilter" onchange="filterElections()">
+            <option value="">All States</option>
+            <option value="draft">Draft</option>
+            <option value="active">Active</option>
+            <option value="voting_closed">Voting Closed</option>
+            <option value="results_published">Results Published</option>
+        </select>
+    </div>
+
+    <!-- Elections Table -->
+    <div class="elections-table-container">
+        {% if elections %}
+        <table class="elections-table">
             <thead>
                 <tr>
                     <th>Election Name</th>
-                    <th>Status</th>
+                    <th>Type</th>
+                    <th>State</th>
                     <th>Start Date</th>
                     <th>End Date</th>
+                    <th>Created By</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for election in elections %}
                 <tr>
-                    <td>{{ election.name }}</td>
-                    <td>
-                        <span class="badge {% if election.is_active %}badge-success{% else %}badge-danger{% endif %}">
-                            {{ "Active" if election.is_active else "Inactive" }}
-                        </span>
-                    </td>
-                    <td>{{ election.start_date }}</td>
-                    <td>{{ election.end_date }}</td>
-                    <td>
-                        <button class="btn-small" onclick="editElection({{ election.id }})">Edit</button>
-                        <button class="btn-small btn-danger" onclick="deleteElection({{ election.id }})">Delete</button>
+                    <td><strong>{{ election.name }}</strong></td>
+                    <td><span class="badge badge-{{ election.type }}">{{ election.type | title }}</span></td>
+                    <td><span class="status-badge status-{{ election.state }}">{{ election.state | replace('_', ' ') | title }}</span></td>
+                    <td>{{ election.start_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ election.end_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ election.created_by }}</td>
+                    <td class="action-buttons">
+                        <a href="/admin/elections/{{ election.id }}" class="btn-view">View</a>
+                        {% if election.state == 'draft' %}
+                            <button class="btn-edit" onclick="editElection({{ election.id }})">Edit</button>
+                            <button class="btn-delete" onclick="confirmDelete({{ election.id }})">Delete</button>
+                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
+        {% else %}
+        <div class="empty-state">
+            <p>📭 No elections found. Create one to get started!</p>
+        </div>
+        {% endif %}
     </div>
-    {% else %}
-    <div class="alert alert-info">
-        No elections found. <a href="#" onclick="openElectionsModal()">Create one</a>.
-    </div>
-    {% endif %}
 </div>
 
-<script>
-function openElectionsModal() {
-    alert('Elections modal - to be implemented');
-}
+<!-- Create Election Modal -->
+<div id="createElectionModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('createElectionModal')">&times;</span>
+        <h2>Create New Election</h2>
+        
+        <form id="createElectionForm" onsubmit="handleCreateElection(event)">
+            <div class="form-group">
+                <label for="electionName">Election Name *</label>
+                <input type="text" id="electionName" required maxlength="255" placeholder="e.g., Series 024 Elections">
+            </div>
 
-function editElection(id) {
-    alert(`Edit election ${id} - to be implemented`);
-}
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="electionType">Type *</label>
+                    <select id="electionType" required>
+                        <option value="">Select Type</option>
+                        <option value="series">Series Election</option>
+                        <option value="departmental">Departmental Election</option>
+                    </select>
+                </div>
+            </div>
 
-function deleteElection(id) {
-    alert(`Delete election ${id} - to be implemented`);
-}
-</script>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="startDateTime">Start Date & Time *</label>
+                    <input type="datetime-local" id="startDateTime" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="endDateTime">End Date & Time *</label>
+                    <input type="datetime-local" id="endDateTime" required>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Create Election</button>
+                <button type="button" class="btn-secondary" onclick="closeModal('createElectionModal')">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Election Modal -->
+<div id="editElectionModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('editElectionModal')">&times;</span>
+        <h2>Edit Election</h2>
+        
+        <form id="editElectionForm" onsubmit="handleEditElection(event)">
+            <input type="hidden" id="editElectionId">
+            
+            <div class="form-group">
+                <label for="editElectionName">Election Name *</label>
+                <input type="text" id="editElectionName" required maxlength="255">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="editElectionType">Type *</label>
+                    <select id="editElectionType" required>
+                        <option value="series">Series Election</option>
+                        <option value="departmental">Departmental Election</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="editStartDateTime">Start Date & Time *</label>
+                    <input type="datetime-local" id="editStartDateTime" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="editEndDateTime">End Date & Time *</label>
+                    <input type="datetime-local" id="editEndDateTime" required>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Save Changes</button>
+                <button type="button" class="btn-secondary" onclick="closeModal('editElectionModal')">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="/static/js/voting_elections.js"></script>
 {% endblock %}
