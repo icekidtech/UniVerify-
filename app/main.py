@@ -26,7 +26,9 @@ from app.services.email_service import email_service  # Email notification servi
 from app.services.admin_email_service import admin_email_service  # Email notification service for admin mails
 from sqlalchemy import event  # ← ADD THIS IMPORT
 from sqlalchemy.pool import QueuePool  # ← ADD THIS IMPORT
-from app.routes.voting_elections import router as voting_router
+from fastapi import FastAPI
+from starlette.middleware.sessions import SessionMiddleware  # ← ADD THIS
+from app.routes.voting_elections import router as voting_router  # ← ADD THIS
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -82,6 +84,10 @@ async def lifespan(app): # type: ignore
     print("🛑 Shutting down")
 
 app = FastAPI(title="UniVerify", debug=False, lifespan=lifespan) # type: ignore
+
+# ← ADD THIS LINE RIGHT AFTER app initialization
+app.add_middleware(SessionMiddleware, secret_key=settings.secret_key)
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
