@@ -1,0 +1,48 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Election Results - Admin{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-header">
+        <h2>📊 Voting Results</h2>
+    </div>
+
+    {% if elections %}
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Election Name</th>
+                    <th>Status</th>
+                    <th>Total Votes</th>
+                    <th>Positions</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for election in elections %}
+                <tr>
+                    <td>{{ election.name }}</td>
+                    <td>
+                        <span class="badge badge-{{ election.state }}">
+                            {{ election.state | replace('_', ' ') | title }}
+                        </span>
+                    </td>
+                    <td>0</td>
+                    <td>{{ election.positions | length if election.positions else 0 }}</td>
+                    <td>
+                        <a href="/admin/elections/{{ election.id }}/results" class="btn-small">View Details</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        No elections found. Create an election to view results.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
