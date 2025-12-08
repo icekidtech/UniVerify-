@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlmodel import Session, select
 from datetime import datetime, timezone
 from typing import List, Optional
@@ -9,6 +9,22 @@ from app.utils.voting_utils import is_super_admin # type: ignore
 from app.schemas.voting_schemas import ElectionCreate, ElectionUpdate, ElectionResponse, PositionCreate, PositionUpdate # type: ignore
 
 router = APIRouter(prefix="/admin/elections", tags=["Elections"])
+
+# ─────────────────────────────────────────────────────────────
+# DEPENDENCY: Get current admin from session
+# ─────────────────────────────────────────────────────────────
+def get_current_admin(request: Request, session: Session = Depends(get_session)): # type: ignore
+    """Get current admin from session"""
+    admin_id = request.session.get("admin_id")
+    
+    if not admin_id:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    admin = session.get(Admin, admin_id)
+    if not admin:
+        raise HTTPException(status_code=401, detail="Admin not found")
+    
+    return admin
 
 # ─────────────────────────────────────────────────────────────
 # ROUTE 1: List all elections (with pagination & filtering)
@@ -298,7 +314,7 @@ def transition_election_state( # type: ignore
     if election.state not in valid_transitions:
         raise HTTPException(status_code=400, detail=f"Invalid current state: {election.state}")
     
-    if new_state not in [s.value for s in valid_transitions.get(election.state, [])]:
+    if new_state not in [s.value for s in valid_transitions.get(election.state, [])]: # type: ignore
         raise HTTPException(
             status_code=400,
             detail=f"Invalid transition from {election.state} to {new_state}"
@@ -661,10 +677,3 @@ def delete_position( # type: ignore
         },
         "status": "success"
     } # type: ignore
-
-
-# Helper function (add to your dependencies)
-def get_current_admin(session: Session = Depends(get_session)): # type: ignore
-    """Get current admin from session - implement based on your auth system"""
-    # TODO: Implement based on your authentication system
-    pass
