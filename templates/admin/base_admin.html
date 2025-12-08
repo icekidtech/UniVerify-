@@ -89,8 +89,10 @@
                                 currentPath.includes('/manage-groups') ||  // excludes manage-groups and edit pages
                                 currentPath.includes('/manage-groups/edit') ||
                                 currentPath.includes('/create-admin-page') || 
-                                currentPath.includes('/manage-admins'); 
-            
+                                currentPath.includes('/manage-admins') ||
+                                currentPath.includes('/admin/elections') ||  // Exclude elections pages
+                                currentPath.includes('/admin/candidates') ||  // Exclude candidates pages
+                                //currentPath.includes('/admin/voting-results');  // Exclude voting results pages          
             if (!isDetailPage) {
                 location.reload();
             }
