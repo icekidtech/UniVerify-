@@ -18,15 +18,25 @@ templates = Jinja2Templates(directory="templates")
 # DEPENDENCY: Get current admin from session
 # ─────────────────────────────────────────────────────────────
 def get_current_admin(request: Request, session: Session = Depends(get_session)): # type: ignore
-    """Get current admin from session"""
-    admin_id = request.session.get("admin_id")
+    """Get current admin from JWT token (not session)"""
+    # Get token from cookies (same method as main.py uses)
+    token = request.cookies.get("admin_token")
     
-    if not admin_id:
+    if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
     
+    # Verify token (use the verify_token function from main.py or import it)
+    from app.main import verify_token
+    payload = verify_token(token)
+    
+    if not payload or payload.get("type") != "admin":
+        raise HTTPException(status_code=401, detail="Invalid token")
+    
+    admin_id = int(payload["sub"])
     admin = session.get(Admin, admin_id)
-    if not admin:
-        raise HTTPException(status_code=401, detail="Admin not found")
+    
+    if not admin or not admin.is_active:
+        raise HTTPException(status_code=401, detail="Admin not found or inactive")
     
     return admin
 
