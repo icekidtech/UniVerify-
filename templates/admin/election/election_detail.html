@@ -150,6 +150,23 @@
         <h2>Add Position</h2>
         
         <form id="addPositionForm" onsubmit="handleAddPosition(event)">
+            <input type="hidden" id="electionIdForPosition" value="{{ election.id }}">
+            
+            <!-- Preset Positions -->
+            <div class="form-group">
+                <label for="positionPreset">Preset Positions (optional)</label>
+                <select id="positionPreset" onchange="setPresetPosition()">
+                    <option value="">-- Choose or enter custom --</option>
+                    <option value="President">President</option>
+                    <option value="Vice President">Vice President</option>
+                    <option value="Chairman">Chairman</option>
+                    <option value="Vice Chairman">Vice Chairman</option>
+                    <option value="Secretary">Secretary</option>
+                    <option value="Treasurer">Treasurer</option>
+                    <option value="Director of Information">Director of Information</option>
+                </select>
+            </div>
+
             <div class="form-group">
                 <label for="positionName">Position Name *</label>
                 <input type="text" id="positionName" required maxlength="255" placeholder="e.g., President">
@@ -159,6 +176,36 @@
                 <label for="positionDescription">Description</label>
                 <textarea id="positionDescription" maxlength="500" placeholder="Position description..."></textarea>
             </div>
+
+            <!-- Gender Restriction -->
+            <div class="form-group">
+                <label for="genderRestriction">Gender Restriction *</label>
+                <select id="genderRestriction" required>
+                    <option value="All">All</option>
+                    <option value="Male">Male Only</option>
+                    <option value="Female">Female Only</option>
+                    <option value="Other">Other</option>
+                    <option value="Male-Female">Male & Female</option>
+                </select>
+            </div>
+
+            <!-- Series/Department Restrictions -->
+            {% if election.type == 'series' %}
+            <div class="form-group">
+                <label for="seriesId">Applicable Series (optional)</label>
+                <select id="seriesId">
+                    <option value="">All Series</option>
+                    {% for series in available_series %}
+                    <option value="{{ series.id }}">{{ series.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% elif election.type == 'departmental' %}
+            <div class="form-group">
+                <label for="department">Department (optional)</label>
+                <input type="text" id="department" placeholder="e.g., Software Engineering">
+            </div>
+            {% endif %}
 
             <div class="form-actions">
                 <button type="submit" class="btn-primary">Add Position</button>
