@@ -14,7 +14,7 @@
     <div class="navbar">
         <div class="navbar-brand">
             <img src="/static/images/FOCOSA_LOGO-removebg-preview.png" alt="FOCOSA Logo">
-            <h1>Faculty of Computing Admin Portal</h1>
+            <h1>Faculty of Computing Admin Dashboard</h1>
         </div>
         <div class="admin-user-info">
             <span class="admin-name">
@@ -33,6 +33,14 @@
             <a href="/admin/requests" class="sidebar-nav-link">Requests</a>
             <a href="/admin/users" class="sidebar-nav-link">Users</a>
             <a href="/admin/manage-groups" class="sidebar-nav-link">WhatsApp Groups</a>
+            
+            <!-- ADD VOTING SYSTEM SECTION -->
+            <hr class="sidebar-divider">
+            <a href="/admin/elections" class="sidebar-nav-link">Elections</a>
+            <a href="/admin/candidates" class="sidebar-nav-link">Candidates</a>
+            <a href="/admin/voting-results" class="sidebar-nav-link">Results</a>
+            <hr class="sidebar-divider">
+            
             {% if admin.role == 'super_admin' %}
                 <a href="/admin/manage-admins" class="sidebar-nav-link">Manage Admins</a>
             {% endif %}
@@ -47,6 +55,9 @@
             <a href="/admin/requests" class="mobile-nav-link">Requests</a>
             <a href="/admin/users" class="mobile-nav-link">Users</a>
             <a href="/admin/manage-groups" class="mobile-nav-link">Groups</a>
+            <!-- ADD VOTING SYSTEM TO MOBILE -->
+            <a href="/admin/elections" class="mobile-nav-link">Elections</a>
+            <a href="/admin/candidates" class="mobile-nav-link">Candidates</a>
             {% if admin.role == 'super_admin' %}
                 <a href="/admin/manage-admins" class="mobile-nav-link">Admins</a>
             {% endif %}
