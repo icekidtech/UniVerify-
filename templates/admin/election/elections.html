@@ -83,11 +83,27 @@
             <div class="form-row">
                 <div class="form-group">
                     <label for="electionType">Type *</label>
-                    <select id="electionType" required>
+                    <select id="electionType" required onchange="updateElectionTypeFields()">
                         <option value="">Select Type</option>
                         <option value="series">Series Election</option>
                         <option value="departmental">Departmental Election</option>
                     </select>
+                </div>
+            </div>
+
+            <!-- Series Selection (shown only for series elections) -->
+            <div id="seriesSelectionGroup" class="form-group" style="display: none;">
+                <label for="applicableSeriesIds">Applicable Series *</label>
+                <div id="seriesCheckboxes" class="checkbox-group">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Department Selection (shown only for departmental elections) -->
+            <div id="departmentSelectionGroup" class="form-group" style="display: none;">
+                <label for="applicableDepartments">Applicable Departments *</label>
+                <div id="departmentCheckboxes" class="checkbox-group">
+                    <!-- Populated by JavaScript -->
                 </div>
             </div>
 
