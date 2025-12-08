@@ -3,19 +3,37 @@
 {% block title %}Manage Candidates - Admin{% endblock %}
 
 {% block content %}
-<div class="main-content">
-    <div class="page-header">
-        <h2>Candidates Management</h2>
-        <button class="btn-primary" onclick="openCandidatesModal()">+ New Candidate</button>
+<link rel="stylesheet" href="/static/css/voting_elections.css">
+
+<div class="elections-container">
+    <div class="header-section">
+        <h1>👥 Candidates Management</h1>
+        <button class="btn-primary" onclick="showCreateCandidateModal()">
+            + Add Candidate
+        </button>
     </div>
 
-    {% if candidates %}
-    <div class="table-container">
-        <table class="data-table">
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <select id="positionFilter" onchange="filterCandidates()">
+            <option value="">All Positions</option>
+            <option value="President">President</option>
+            <option value="Vice President">Vice President</option>
+            <option value="General Secretary">General Secretary</option>
+            <option value="Treasurer">Treasurer</option>
+        </select>
+    </div>
+
+    <!-- Candidates Table -->
+    <div class="elections-table-container">
+        {% if candidates %}
+        <table class="elections-table">
             <thead>
                 <tr>
                     <th>Candidate Name</th>
                     <th>Election</th>
+                    <th>Position</th>
+                    <th>Series</th>
                     <th>Status</th>
                     <th>Votes</th>
                     <th>Actions</th>
@@ -24,31 +42,80 @@
             <tbody>
                 {% for candidate in candidates %}
                 <tr>
-                    <td>{{ candidate.name }}</td>
+                    <td><strong>{{ candidate.name }}</strong></td>
                     <td>{{ candidate.election.name if candidate.election else "N/A" }}</td>
-                    <td>
-                        <span class="badge badge-success">Approved</span>
-                    </td>
-                    <td>0</td>
-                    <td>
-                        <button class="btn-small" onclick="editCandidate({{ candidate.id }})">Edit</button>
-                        <button class="btn-small btn-danger" onclick="deleteCandidate({{ candidate.id }})">Delete</button>
+                    <td>{{ candidate.position.name if candidate.position else "N/A" }}</td>
+                    <td>{{ candidate.series if candidate.series else "N/A" }}</td>
+                    <td><span class="badge badge-success">Approved</span></td>
+                    <td><span class="vote-count">0</span></td>
+                    <td class="action-buttons">
+                        <button class="btn-edit" onclick="editCandidate({{ candidate.id }})">Edit</button>
+                        <button class="btn-delete" onclick="deleteCandidate({{ candidate.id }})">Delete</button>
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
+        {% else %}
+        <div class="empty-state">
+            <p>👥 No candidates found yet.</p>
+        </div>
+        {% endif %}
     </div>
-    {% else %}
-    <div class="alert alert-info">
-        No candidates found. <a href="#" onclick="openCandidatesModal()">Add one</a>.
+</div>
+
+<!-- Create Candidate Modal -->
+<div id="createCandidateModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('createCandidateModal')">&times;</span>
+        <h2>Add New Candidate</h2>
+        
+        <form id="createCandidateForm" onsubmit="handleCreateCandidate(event)">
+            <div class="form-group">
+                <label for="candidateName">Candidate Name *</label>
+                <input type="text" id="candidateName" required maxlength="255">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="candidateElection">Election *</label>
+                    <select id="candidateElection" required>
+                        <option value="">Select Election</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="candidatePosition">Position *</label>
+                    <select id="candidatePosition" required>
+                        <option value="">Select Position</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="candidateBio">Bio</label>
+                <textarea id="candidateBio" maxlength="500" placeholder="Candidate biography..."></textarea>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Add Candidate</button>
+                <button type="button" class="btn-secondary" onclick="closeModal('createCandidateModal')">Cancel</button>
+            </div>
+        </form>
     </div>
-    {% endif %}
 </div>
 
 <script>
-function openCandidatesModal() {
-    alert('Candidates modal - to be implemented');
+function showCreateCandidateModal() {
+    document.getElementById("createCandidateModal").classList.add("show");
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).classList.remove("show");
+}
+
+function filterCandidates() {
+    alert('Filter functionality - to be implemented');
 }
 
 function editCandidate(id) {
@@ -56,7 +123,23 @@ function editCandidate(id) {
 }
 
 function deleteCandidate(id) {
-    alert(`Delete candidate ${id} - to be implemented`);
+    if (confirm('Are you sure you want to delete this candidate?')) {
+        alert(`Delete candidate ${id} - to be implemented`);
+    }
 }
+
+function handleCreateCandidate(e) {
+    e.preventDefault();
+    alert('Create candidate - to be implemented');
+}
+
+window.onclick = function(event) {
+    const modals = document.querySelectorAll(".modal");
+    modals.forEach(modal => {
+        if (event.target === modal) {
+            modal.classList.remove("show");
+        }
+    });
+};
 </script>
 {% endblock %}
