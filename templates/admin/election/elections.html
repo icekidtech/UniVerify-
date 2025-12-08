@@ -1,0 +1,64 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Manage Elections - Admin{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-header">
+        <h2>Elections Management</h2>
+        <button class="btn-primary" onclick="openElectionsModal()">+ New Election</button>
+    </div>
+
+    {% if elections %}
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Election Name</th>
+                    <th>Status</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for election in elections %}
+                <tr>
+                    <td>{{ election.name }}</td>
+                    <td>
+                        <span class="badge {% if election.is_active %}badge-success{% else %}badge-danger{% endif %}">
+                            {{ "Active" if election.is_active else "Inactive" }}
+                        </span>
+                    </td>
+                    <td>{{ election.start_date }}</td>
+                    <td>{{ election.end_date }}</td>
+                    <td>
+                        <button class="btn-small" onclick="editElection({{ election.id }})">Edit</button>
+                        <button class="btn-small btn-danger" onclick="deleteElection({{ election.id }})">Delete</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        No elections found. <a href="#" onclick="openElectionsModal()">Create one</a>.
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function openElectionsModal() {
+    alert('Elections modal - to be implemented');
+}
+
+function editElection(id) {
+    alert(`Edit election ${id} - to be implemented`);
+}
+
+function deleteElection(id) {
+    alert(`Delete election ${id} - to be implemented`);
+}
+</script>
+{% endblock %}
