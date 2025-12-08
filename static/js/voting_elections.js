@@ -175,3 +175,79 @@ function filterElections() {
         }
     });
 }
+
+// Load series and departments on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadSeriesAndDepartments();
+});
+
+async function loadSeriesAndDepartments() {
+    try {
+        const response = await fetch('/api/series');
+        if (response.ok) {
+            const series = await response.json();
+            populateSeriesCheckboxes(series);
+        }
+    } catch (error) {
+        console.error('Failed to load series:', error);
+    }
+}
+
+function populateSeriesCheckboxes(series) {
+    const container = document.getElementById("seriesCheckboxes");
+    if (!container) return;
+    
+    container.innerHTML = '';
+    series.forEach(s => {
+        const label = document.createElement('label');
+        label.className = 'checkbox-label';
+        label.innerHTML = `
+            <input type="checkbox" name="seriesIds" value="${s.id}">
+            ${s.name}
+        `;
+        container.appendChild(label);
+    });
+}
+
+function updateElectionTypeFields() {
+    const type = document.getElementById("electionType").value;
+    const seriesGroup = document.getElementById("seriesSelectionGroup");
+    const departmentGroup = document.getElementById("departmentSelectionGroup");
+    
+    if (type === "series") {
+        seriesGroup.style.display = "block";
+        departmentGroup.style.display = "none";
+    } else if (type === "departmental") {
+        seriesGroup.style.display = "none";
+        departmentGroup.style.display = "block";
+        populateDepartmentCheckboxes();
+    } else {
+        seriesGroup.style.display = "none";
+        departmentGroup.style.display = "none";
+    }
+}
+
+function populateDepartmentCheckboxes() {
+    const container = document.getElementById("departmentCheckboxes");
+    if (!container) return;
+    
+    // Lists of departments in Faculty of Computing
+    const departments = [
+        "Computer Science",
+        "Cyber Security",
+        "Data Science",
+        "Information Systems",
+        "Software Engineering"
+    ];
+    
+    container.innerHTML = '';
+    departments.forEach(dept => {
+        const label = document.createElement('label');
+        label.className = 'checkbox-label';
+        label.innerHTML = `
+            <input type="checkbox" name="departments" value="${dept}">
+            ${dept}
+        `;
+        container.appendChild(label);
+    });
+}
