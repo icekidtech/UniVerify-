@@ -1,0 +1,62 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Manage Candidates - Admin{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="page-header">
+        <h2>Candidates Management</h2>
+        <button class="btn-primary" onclick="openCandidatesModal()">+ New Candidate</button>
+    </div>
+
+    {% if candidates %}
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Candidate Name</th>
+                    <th>Election</th>
+                    <th>Status</th>
+                    <th>Votes</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for candidate in candidates %}
+                <tr>
+                    <td>{{ candidate.name }}</td>
+                    <td>{{ candidate.election.name if candidate.election else "N/A" }}</td>
+                    <td>
+                        <span class="badge badge-success">Approved</span>
+                    </td>
+                    <td>0</td>
+                    <td>
+                        <button class="btn-small" onclick="editCandidate({{ candidate.id }})">Edit</button>
+                        <button class="btn-small btn-danger" onclick="deleteCandidate({{ candidate.id }})">Delete</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        No candidates found. <a href="#" onclick="openCandidatesModal()">Add one</a>.
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function openCandidatesModal() {
+    alert('Candidates modal - to be implemented');
+}
+
+function editCandidate(id) {
+    alert(`Edit candidate ${id} - to be implemented`);
+}
+
+function deleteCandidate(id) {
+    alert(`Delete candidate ${id} - to be implemented`);
+}
+</script>
+{% endblock %}
