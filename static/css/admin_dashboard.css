@@ -126,10 +126,23 @@ body {
     border-left-color: #ffc107;
 }
 
+/* Sidebar Section Title */
+.sidebar-section-title {
+    color: #9ca3af;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 12px 20px 6px 20px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+    border-top: 1px solid #374151;
+}
+
 .sidebar-divider {
-    margin: 20px 0;
     border: none;
     border-top: 1px solid #374151;
+    margin: 12px 0;
 }
 
 .admin-content {
@@ -379,6 +392,13 @@ body {
     background-color: #374151;
 }
 
+/* Active nav link styling */
+.sidebar-nav-link.active {
+    background-color: #374151;
+    border-left-color: #003366;
+    color: #ffc107;
+}
+
 /* Logout button in sidebar (mobile only) */
 .logout-mobile {
     display: none;  /* Hidden on desktop */
@@ -472,6 +492,11 @@ body {
 
     .mobile-nav-link:hover {
         background-color: #374151;
+    }
+
+    .mobile-nav-link.active {
+        background-color: #374151;
+        border-bottom: 3px solid #003366;
     }
 
     .mobile-nav-link:last-child {
