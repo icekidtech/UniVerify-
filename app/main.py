@@ -26,6 +26,7 @@ from app.services.email_service import email_service  # Email notification servi
 from app.services.admin_email_service import admin_email_service  # Email notification service for admin mails
 from sqlalchemy import event  # ← ADD THIS IMPORT
 from sqlalchemy.pool import QueuePool  # ← ADD THIS IMPORT
+from app.routes.voting_elections import router as voting_router
 
 # Enable debugging
 logging.basicConfig(level=logging.DEBUG)
@@ -1827,3 +1828,5 @@ async def setup_create_admin(password: str = Form(...)): # type: ignore
             } # type: ignore
         except Exception as e:
             return {"success": False, "error": str(e)} # type: ignore
+
+app.include_router(voting_router)
