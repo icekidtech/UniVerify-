@@ -115,7 +115,7 @@ async function handleEditElection(e) {
     
     try {
         const response = await fetch(`${ELECTION_API}/${electionId}`, {
-            method: "POST",
+            method: "PUT",  // ← CHANGE THIS FROM POST TO PUT
             headers: {
                 "Content-Type": "application/json",
             },
@@ -142,8 +142,8 @@ async function handleEditElection(e) {
 async function confirmDelete(electionId) {
     if (confirm("Are you sure you want to delete this election? This action cannot be undone.")) {
         try {
-            const response = await fetch(`${ELECTION_API}/${electionId}/delete`, {
-                method: "POST"
+            const response = await fetch(`${ELECTION_API}/${electionId}`, {
+                method: "DELETE"  // ← CHANGE THIS FROM POST TO DELETE
             });
             
             if (response.ok) {
