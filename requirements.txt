@@ -19,3 +19,4 @@ setuptools==75.1.0
 cloudinary==1.36.0
 aiosmtplib==3.0.1
 email-validator==2.1.0
+itsdangerous-2.2.0
