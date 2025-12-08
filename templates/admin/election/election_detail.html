@@ -151,6 +151,7 @@
         
         <form id="addPositionForm" onsubmit="handleAddPosition(event)">
             <input type="hidden" id="electionIdForPosition" value="{{ election.id }}">
+            <input type="hidden" id="electionTypeForPosition" value="{{ election.type }}">
             
             <!-- Preset Positions -->
             <div class="form-group">
@@ -189,23 +190,22 @@
                 </select>
             </div>
 
-            <!-- Series/Department Restrictions -->
-            {% if election.type == 'series' %}
-            <div class="form-group">
-                <label for="seriesId">Applicable Series (optional)</label>
-                <select id="seriesId">
-                    <option value="">All Series</option>
-                    {% for series in available_series %}
-                    <option value="{{ series.id }}">{{ series.name }}</option>
-                    {% endfor %}
-                </select>
+            <!-- Series/Department - Handled by JavaScript -->
+            <div id="seriesSelectionGroup" style="display: none;">
+                <div class="form-group">
+                    <label for="seriesId">Applicable Series (optional)</label>
+                    <select id="seriesId">
+                        <option value="">All Series</option>
+                    </select>
+                </div>
             </div>
-            {% elif election.type == 'departmental' %}
-            <div class="form-group">
-                <label for="department">Department (optional)</label>
-                <input type="text" id="department" placeholder="e.g., Software Engineering">
+
+            <div id="departmentSelectionGroup" style="display: none;">
+                <div class="form-group">
+                    <label for="department">Department (optional)</label>
+                    <input type="text" id="department" placeholder="e.g., Software Engineering">
+                </div>
             </div>
-            {% endif %}
 
             <div class="form-actions">
                 <button type="submit" class="btn-primary">Add Position</button>
