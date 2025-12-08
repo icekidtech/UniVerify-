@@ -3,7 +3,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 from sqlmodel import create_engine, Session, select
-from app.models.models import Student, WhatsAppGroup, AccessToken, Admin, AuditLog, Series
+from app.models.models import Position, Student, WhatsAppGroup, AccessToken, Admin, AuditLog, Series, Election, Candidate
 from app.config import settings
 from passlib.context import CryptContext
 from fastapi.responses import FileResponse # type: ignore
@@ -1471,6 +1471,64 @@ async def get_groups_list(current_admin: Admin = Depends(get_current_admin)) -> 
                 for g in groups
             ]
         } # type: ignore
+
+@app.get("/admin/elections")
+async def elections_page(request: Request, current_admin: Admin = Depends(get_current_admin)): # type: ignore
+    """Display elections management page"""
+    with Session(engine) as session:
+        elections = session.exec(select(Election)).all()
+        return templates.TemplateResponse("admin/election/elections.html", { # type: ignore
+            "request": request,
+            "admin": current_admin,
+            "elections": elections
+        })
+
+@app.get("/admin/candidates")
+async def candidates_page(request: Request, current_admin: Admin = Depends(get_current_admin)): # type: ignore
+    """Display candidates management page"""
+    with Session(engine) as session:
+        candidates = session.exec(select(Candidate)).all()
+        return templates.TemplateResponse("admin/election/candidates.html", { # type: ignore
+            "request": request,
+            "admin": current_admin,
+            "candidates": candidates
+        })
+
+@app.get("/admin/voting-results")
+async def voting_results_page(request: Request, current_admin: Admin = Depends(get_current_admin)): # type: ignore
+    """Display voting results management page"""
+    with Session(engine) as session:
+        elections = session.exec(select(Election)).all()
+        return templates.TemplateResponse("admin/election/results.html", { # type: ignore
+            "request": request,
+            "admin": current_admin,
+            "elections": elections
+        })
+
+@app.get("/admin/elections/{election_id}/results")
+async def election_results_detail(request: Request, election_id: int, current_admin: Admin = Depends(get_current_admin)): # type: ignore
+    """Display detailed results for a specific election"""
+    with Session(engine) as session:
+        election = session.get(Election, election_id)
+        if not election:
+            raise HTTPException(status_code=404, detail="Election not found")
+        
+        # Get positions and candidates
+        positions = session.exec( # type: ignore
+            select(Position).where(Position.election_id == election_id)
+        ).all()
+        
+        return templates.TemplateResponse("admin/election/results.html", { # type: ignore
+            "request": request,
+            "admin": current_admin,
+            "election": election,
+            "positions": positions,
+            "statistics": {
+                "total_votes": 0,
+                "participation_rate": 0,
+                "total_eligible_voters": 0
+            }
+        })
 
 ################ ERROR HANDLERS ################
 
