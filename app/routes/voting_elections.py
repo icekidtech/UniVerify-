@@ -249,3 +249,176 @@ def delete_election(
     session.commit()
     
     return {"message": "Election deleted successfully"}
+
+# Add these imports at the top
+from app.models.models import Position # type: ignore
+
+# ... existing code ...
+
+# ─────────────────────────────────────────────────────────────
+# ROUTE 7: Add Position to Election
+# ─────────────────────────────────────────────────────────────
+@router.post("/{election_id}/positions", response_model=dict, status_code=201)
+def add_position( # type: ignore
+    election_id: int,
+    data: PositionCreate,
+    session: Session = Depends(get_session),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Add a position to an election (draft state only)"""
+    # Verify super admin access
+    if not is_super_admin(current_admin):
+        raise HTTPException(status_code=403, detail="Super admin access required")
+    
+    # Get election
+    election = session.get(Election, election_id)
+    if not election:
+        raise HTTPException(status_code=404, detail="Election not found")
+    
+    # Can only add positions to draft elections
+    if election.state != ElectionState.DRAFT:
+        raise HTTPException(status_code=400, detail="Can only add positions to draft elections")
+    
+    # Validate gender restriction
+    valid_genders = ["All", "Male", "Female", "Other", "Male-Female"]
+    if data.gender_restriction not in valid_genders:
+        raise HTTPException(status_code=400, detail=f"Invalid gender restriction. Must be one of: {', '.join(valid_genders)}")
+    
+    # If series_id is provided, verify it exists
+    if data.series_id:
+        series = session.get(Series, data.series_id)
+        if not series:
+            raise HTTPException(status_code=404, detail="Series not found")
+    
+    # Create position
+    position = Position(
+        election_id=election_id,
+        name=data.name,
+        gender_restriction=data.gender_restriction,
+        series_id=data.series_id,
+        department=data.department,
+        is_hardcoded=False,
+        created_at=datetime.now(timezone.utc)
+    )
+    
+    session.add(position)
+    session.commit()
+    session.refresh(position)
+    
+    # Log to AuditLog
+    audit_log = AuditLog(
+        admin_id=current_admin.id, # type: ignore
+        action="add_position",
+        target_type="position",
+        target_id=position.id, # type: ignore
+        details=f"Added position '{position.name}' to election '{election.name}'"
+    )
+    session.add(audit_log)
+    session.commit()
+    
+    return {
+        "id": position.id,
+        "name": position.name,
+        "gender_restriction": position.gender_restriction,
+        "series_id": position.series_id,
+        "department": position.department,
+        "message": "Position added successfully"
+    } # type: ignore
+
+# ─────────────────────────────────────────────────────────────
+# ROUTE 8: Get Positions for Election
+# ─────────────────────────────────────────────────────────────
+@router.get("/{election_id}/positions", response_model=list)
+def get_election_positions(
+    election_id: int,
+    session: Session = Depends(get_session),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Get all positions for an election"""
+    election = session.get(Election, election_id)
+    if not election:
+        raise HTTPException(status_code=404, detail="Election not found")
+    
+    positions = session.exec(
+        select(Position).where(Position.election_id == election_id)
+    ).all()
+    
+    return positions # type: ignore
+
+# ─────────────────────────────────────────────────────────────
+# ROUTE 9: Update Position
+# ─────────────────────────────────────────────────────────────
+@router.put("/{election_id}/positions/{position_id}", response_model=dict)
+def update_position( # type: ignore
+    election_id: int,
+    position_id: int,
+    data: PositionUpdate,
+    session: Session = Depends(get_session),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Update a position (draft election only)"""
+    # Verify super admin access
+    if not is_super_admin(current_admin):
+        raise HTTPException(status_code=403, detail="Super admin access required")
+    
+    # Get election and position
+    election = session.get(Election, election_id)
+    if not election:
+        raise HTTPException(status_code=404, detail="Election not found")
+    
+    position = session.get(Position, position_id)
+    if not position or position.election_id != election_id:
+        raise HTTPException(status_code=404, detail="Position not found in this election")
+    
+    # Can only edit positions in draft elections
+    if election.state != ElectionState.DRAFT:
+        raise HTTPException(status_code=400, detail="Can only edit positions in draft elections")
+    
+    # Update fields
+    if data.name:
+        position.name = data.name
+    if data.gender_restriction:
+        position.gender_restriction = data.gender_restriction
+    if data.series_id is not None:
+        position.series_id = data.series_id
+    if data.department is not None:
+        position.department = data.department
+    
+    session.add(position)
+    session.commit()
+    session.refresh(position)
+    
+    return {"message": "Position updated successfully", "position_id": position.id} # type: ignore
+
+# ─────────────────────────────────────────────────────────────
+# ROUTE 10: Delete Position
+# ─────────────────────────────────────────────────────────────
+@router.delete("/{election_id}/positions/{position_id}")
+def delete_position(
+    election_id: int,
+    position_id: int,
+    session: Session = Depends(get_session),
+    current_admin: Admin = Depends(get_current_admin)
+):
+    """Delete a position (draft election only)"""
+    # Verify super admin access
+    if not is_super_admin(current_admin):
+        raise HTTPException(status_code=403, detail="Super admin access required")
+    
+    # Get election and position
+    election = session.get(Election, election_id)
+    if not election:
+        raise HTTPException(status_code=404, detail="Election not found")
+    
+    position = session.get(Position, position_id)
+    if not position or position.election_id != election_id:
+        raise HTTPException(status_code=404, detail="Position not found in this election")
+    
+    # Can only delete positions in draft elections
+    if election.state != ElectionState.DRAFT:
+        raise HTTPException(status_code=400, detail="Can only delete positions in draft elections")
+    
+    session.delete(position)
+    session.commit()
+    
+    return {"message": "Position deleted successfully"}
