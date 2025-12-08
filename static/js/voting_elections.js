@@ -35,23 +35,71 @@ window.onclick = function(event) {
 async function handleCreateElection(e) {
     e.preventDefault();
     
+    const electionName = document.getElementById("electionName").value.trim();
+    const electionType = document.getElementById("electionType").value;
     const startDateTime = document.getElementById("startDateTime").value;
     const endDateTime = document.getElementById("endDateTime").value;
     
-    if (new Date(startDateTime) >= new Date(endDateTime)) {
+    // Validation
+    if (!electionName) {
+        alert("Election name is required");
+        return;
+    }
+    
+    if (!electionType) {
+        alert("Election type is required");
+        return;
+    }
+    
+    if (!startDateTime || !endDateTime) {
+        alert("Start and end dates are required");
+        return;
+    }
+    
+    const startDate = new Date(startDateTime);
+    const endDate = new Date(endDateTime);
+    
+    if (startDate >= endDate) {
         alert("Start date must be before end date");
         return;
     }
     
+    // Get selected series or departments
+    let applicableSeriesIds = [];
+    let applicableDepartments = [];
+    
+    if (electionType === "series") {
+        const seriesCheckboxes = document.querySelectorAll('input[name="seriesIds"]:checked');
+        applicableSeriesIds = Array.from(seriesCheckboxes).map(cb => parseInt(cb.value));
+        
+        // At least one series must be selected
+        if (applicableSeriesIds.length === 0) {
+            alert("Please select at least one series");
+            return;
+        }
+    } else if (electionType === "departmental") {
+        const deptCheckboxes = document.querySelectorAll('input[name="departments"]:checked');
+        applicableDepartments = Array.from(deptCheckboxes).map(cb => cb.value);
+        
+        // At least one department must be selected
+        if (applicableDepartments.length === 0) {
+            alert("Please select at least one department");
+            return;
+        }
+    }
+    
     const formData = {
-        name: document.getElementById("electionName").value,
-        type: document.getElementById("electionType").value,
-        start_datetime: new Date(startDateTime).toISOString(),
-        end_datetime: new Date(endDateTime).toISOString()
+        name: electionName,
+        type: electionType,
+        start_datetime: startDate.toISOString(),
+        end_datetime: endDate.toISOString(),
+        applicable_series_ids: applicableSeriesIds,
+        applicable_departments: applicableDepartments
     };
     
     try {
-        const response = await fetch(ELECTION_API, {
+        console.log("Submitting:", formData);
+        const response = await fetch('/admin/elections', {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -59,17 +107,23 @@ async function handleCreateElection(e) {
             body: JSON.stringify(formData)
         });
         
+        console.log("Response status:", response.status);
+        
         if (response.ok) {
-            const data = await response.json();
-            alert(`✅ Election "${data.name}" created successfully!`);
+            const result = await response.json();
+            alert("Election created successfully!");
             closeModal("createElectionModal");
-            location.reload();
+            document.getElementById("createElectionForm").reset();
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
         } else {
             const error = await response.json();
-            alert(`❌ Error: ${error.detail}`);
+            alert(`Error: ${error.detail || 'Failed to create election'}`);
         }
     } catch (error) {
-        alert(`❌ Network error: ${error.message}`);
+        console.error("Error:", error);
+        alert(`Network error: ${error.message}`);
     }
 }
 
@@ -90,7 +144,7 @@ async function editElection(electionId) {
         
         showEditElectionModal();
     } catch (error) {
-        alert(`❌ Error loading election: ${error.message}`);
+        alert(`Error loading election: ${error.message}`);
     }
 }
 
@@ -123,15 +177,15 @@ async function handleEditElection(e) {
         });
         
         if (response.ok) {
-            alert("✅ Election updated successfully!");
+            alert("Election updated successfully!");
             closeModal("editElectionModal");
             location.reload();
         } else {
             const error = await response.json();
-            alert(`❌ Error: ${error.detail}`);
+            alert(`Error: ${error.detail}`);
         }
     } catch (error) {
-        alert(`❌ Network error: ${error.message}`);
+        alert(`Network error: ${error.message}`);
     }
 }
 
@@ -147,14 +201,14 @@ async function confirmDelete(electionId) {
             });
             
             if (response.ok) {
-                alert("✅ Election deleted successfully!");
+                alert("Election deleted successfully!");
                 location.reload();
             } else {
                 const error = await response.json();
-                alert(`❌ Error: ${error.detail}`);
+                alert(`Error: ${error.detail}`);
             }
         } catch (error) {
-            alert(`❌ Network error: ${error.message}`);
+            alert(`Network error: ${error.message}`);
         }
     }
 }
@@ -183,10 +237,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
 async function loadSeriesAndDepartments() {
     try {
-        const response = await fetch('/api/series');
+        // CHANGE FROM /api/series TO /api/series-list
+        const response = await fetch('/api/series-list');
         if (response.ok) {
-            const series = await response.json();
-            populateSeriesCheckboxes(series);
+            const data = await response.json();
+            populateSeriesCheckboxes(data.series);  // data.series is the array
         }
     } catch (error) {
         console.error('Failed to load series:', error);
@@ -198,12 +253,18 @@ function populateSeriesCheckboxes(series) {
     if (!container) return;
     
     container.innerHTML = '';
+    
+    if (!series || series.length === 0) {
+        container.innerHTML = '<p>No series available</p>';
+        return;
+    }
+    
     series.forEach(s => {
         const label = document.createElement('label');
         label.className = 'checkbox-label';
         label.innerHTML = `
             <input type="checkbox" name="seriesIds" value="${s.id}">
-            ${s.name}
+            <span>${s.series_code} - ${s.name}</span>
         `;
         container.appendChild(label);
     });
@@ -231,7 +292,7 @@ function populateDepartmentCheckboxes() {
     const container = document.getElementById("departmentCheckboxes");
     if (!container) return;
     
-    // Lists of departments in Faculty of Computing
+    // Get departments from your database or define them
     const departments = [
         "Computer Science",
         "Cyber Security",
@@ -245,8 +306,8 @@ function populateDepartmentCheckboxes() {
         const label = document.createElement('label');
         label.className = 'checkbox-label';
         label.innerHTML = `
-            <input type="checkbox" name="departments" value="${dept}">
-            ${dept}
+            <input type="checkbox" name="departments" value="${dept.id}">
+            <span>${dept.name}</span>
         `;
         container.appendChild(label);
     });
