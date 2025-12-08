@@ -49,7 +49,8 @@
                     <td>{{ election.end_datetime.strftime('%Y-%m-%d %H:%M') }}</td>
                     <td>{{ election.created_by }}</td>
                     <td class="action-buttons">
-                        <a href="/admin/elections/{{ election.id }}" class="btn-view">View</a>
+                        <!-- Use election name slug instead of ID -->
+                        <a href="/admin/elections/{{ election.name|lower|replace(' ', '-')|replace('/', '-') }}" class="btn-view">View</a>
                         {% if election.state == 'draft' %}
                             <button class="btn-edit" onclick="editElection({{ election.id }})">Edit</button>
                             <button class="btn-delete" onclick="confirmDelete({{ election.id }})">Delete</button>
