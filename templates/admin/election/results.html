@@ -1,16 +1,29 @@
 {% extends "admin/base_admin.html" %}
 
-{% block title %}Election Results - Admin{% endblock %}
+{% block title %}Voting Results - Admin{% endblock %}
 
 {% block content %}
-<div class="main-content">
-    <div class="page-header">
-        <h2>📊 Voting Results</h2>
+<link rel="stylesheet" href="/static/css/voting_elections.css">
+
+<div class="elections-container">
+    <div class="header-section">
+        <h1>📊 Voting Results</h1>
     </div>
 
-    {% if elections %}
-    <div class="table-container">
-        <table class="data-table">
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <select id="electionFilter" onchange="filterResults()">
+            <option value="">All Elections</option>
+            {% for election in elections %}
+            <option value="{{ election.id }}">{{ election.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Results Table -->
+    <div class="elections-table-container">
+        {% if elections %}
+        <table class="elections-table">
             <thead>
                 <tr>
                     <th>Election Name</th>
@@ -23,26 +36,41 @@
             <tbody>
                 {% for election in elections %}
                 <tr>
-                    <td>{{ election.name }}</td>
+                    <td><strong>{{ election.name }}</strong></td>
                     <td>
-                        <span class="badge badge-{{ election.state }}">
+                        <span class="status-badge status-{{ election.state }}">
                             {{ election.state | replace('_', ' ') | title }}
                         </span>
                     </td>
-                    <td>0</td>
+                    <td><span class="vote-count">0</span></td>
                     <td>{{ election.positions | length if election.positions else 0 }}</td>
-                    <td>
-                        <a href="/admin/elections/{{ election.id }}/results" class="btn-small">View Details</a>
+                    <td class="action-buttons">
+                        <a href="/admin/elections/{{ election.id }}/results" class="btn-view">View Details</a>
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
+        {% else %}
+        <div class="empty-state">
+            <p>📭 No elections found. Create an election to view results.</p>
+        </div>
+        {% endif %}
     </div>
-    {% else %}
-    <div class="alert alert-info">
-        No elections found. Create an election to view results.
-    </div>
-    {% endif %}
 </div>
+
+<script>
+function filterResults() {
+    alert('Filter functionality - to be implemented');
+}
+
+window.onclick = function(event) {
+    const modals = document.querySelectorAll(".modal");
+    modals.forEach(modal => {
+        if (event.target === modal) {
+            modal.classList.remove("show");
+        }
+    });
+};
+</script>
 {% endblock %}
