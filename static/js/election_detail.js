@@ -9,11 +9,119 @@ function closeModal(modalId) {
 }
 
 function showAddPositionModal() {
+    const electionType = document.getElementById("electionTypeForPosition").value;
+    
+    // Show/hide series or department fields based on election type
+    if (electionType === "series") {
+        document.getElementById("seriesSelectionGroup").style.display = "block";
+        document.getElementById("departmentSelectionGroup").style.display = "none";
+    } else if (electionType === "departmental") {
+        document.getElementById("seriesSelectionGroup").style.display = "none";
+        document.getElementById("departmentSelectionGroup").style.display = "block";
+    }
+    
     document.getElementById("addPositionModal").style.display = "block";
 }
 
 // ═════════════════════════════════════════════════════════════
-// Edit Election Detail
+// Preset Position Handler
+// ═════════════════════════════════════════════════════════════
+
+function setPresetPosition() {
+    const preset = document.getElementById("positionPreset").value;
+    if (preset) {
+        document.getElementById("positionName").value = preset;
+    }
+}
+
+// ═════════════════════════════════════════════════════════════
+// Add Position
+// ═════════════════════════════════════════════════════════════
+
+async function handleAddPosition(e) {
+    e.preventDefault();
+    
+    const electionId = document.getElementById("electionIdForPosition").value;
+    const positionName = document.getElementById("positionName").value.trim();
+    const positionDescription = document.getElementById("positionDescription").value;
+    const genderRestriction = document.getElementById("genderRestriction").value;
+    const seriesId = document.getElementById("seriesId")?.value || null;
+    const department = document.getElementById("department")?.value || null;
+    
+    if (!positionName) {
+        alert("❌ Position name is required");
+        return;
+    }
+    
+    const formData = {
+        name: positionName,
+        description: positionDescription || null,
+        gender_restriction: genderRestriction,
+        series_id: seriesId ? parseInt(seriesId) : null,
+        department: department || null
+    };
+    
+    try {
+        const response = await fetch(`${ELECTION_API}/${electionId}/positions`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        if (response.ok) {
+            alert("✅ Position added successfully!");
+            closeModal("addPositionModal");
+            document.getElementById("addPositionForm").reset();
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            const error = await response.json();
+            alert(`❌ Error: ${error.detail}`);
+        }
+    } catch (error) {
+        alert(`❌ Network error: ${error.message}`);
+    }
+}
+
+// ═════════════════════════════════════════════════════════════
+// Edit Position
+// ═════════════════════════════════════════════════════════════
+
+async function editPosition(positionId) {
+    alert(`Edit position ${positionId} - to be implemented`);
+}
+
+// ═════════════════════════════════════════════════════════════
+// Delete Position
+// ═════════════════════════════════════════════════════════════
+
+async function deletePosition(positionId) {
+    if (!confirm("Are you sure you want to delete this position?")) return;
+    
+    const electionId = document.getElementById("electionIdForPosition").value;
+    
+    try {
+        const response = await fetch(`${ELECTION_API}/${electionId}/positions/${positionId}`, {
+            method: "DELETE"
+        });
+        
+        if (response.ok) {
+            alert("✅ Position deleted successfully!");
+            location.reload();
+        } else {
+            const error = await response.json();
+            alert(`❌ Error: ${error.detail}`);
+        }
+    } catch (error) {
+        alert(`❌ Network error: ${error.message}`);
+    }
+}
+
+// ═════════════════════════════════════════════════════════════
+// Edit/Delete Election
 // ═════════════════════════════════════════════════════════════
 
 async function editElectionDetail(electionId) {
@@ -87,48 +195,24 @@ async function handleEditElectionDetail(e) {
 // ═════════════════════════════════════════════════════════════
 
 async function confirmDeleteElection(electionId) {
-    if (confirm("⚠️ Are you sure you want to delete this election? This action cannot be undone.")) {
-        try {
-            const response = await fetch(`${ELECTION_API}/${electionId}`, {
-                method: "DELETE"
-            });
-            
-            if (response.ok) {
-                alert("✅ Election deleted successfully!");
-                window.location.href = "/admin/elections";
-            } else {
-                const error = await response.json();
-                alert(`❌ Error: ${error.detail}`);
-            }
-        } catch (error) {
-            alert(`❌ Network error: ${error.message}`);
+    if (!confirm("⚠️ Are you sure you want to delete this election?")) return;
+    
+    try {
+        const response = await fetch(`${ELECTION_API}/${electionId}`, {
+            method: "DELETE"
+        });
+        
+        if (response.ok) {
+            alert("✅ Election deleted successfully!");
+            window.location.href = "/admin/elections";
+        } else {
+            const error = await response.json();
+            alert(`❌ Error: ${error.detail}`);
         }
+    } catch (error) {
+        alert(`❌ Network error: ${error.message}`);
     }
 }
-
-// ═════════════════════════════════════════════════════════════
-// Position Management
-// ═════════════════════════════════════════════════════════════
-
-async function handleAddPosition(e) {
-    e.preventDefault();
-    alert("Add position - to be implemented");
-    closeModal("addPositionModal");
-}
-
-function editPosition(positionId) {
-    alert(`Edit position ${positionId} - to be implemented`);
-}
-
-function deletePosition(positionId) {
-    if (confirm("Are you sure you want to delete this position?")) {
-        alert(`Delete position ${positionId} - to be implemented`);
-    }
-}
-
-// ═════════════════════════════════════════════════════════════
-// Modal Click Handler
-// ═════════════════════════════════════════════════════════════
 
 window.onclick = function(event) {
     const modals = document.querySelectorAll(".modal");
