@@ -1,4 +1,4 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, Field # type: ignore
 from dotenv import load_dotenv
 import os
 
@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     gmail_address: str | None = os.getenv("GMAIL_ADDRESS")
     gmail_app_password: str | None = os.getenv("GMAIL_APP_PASSWORD")
     system_email_name: str = os.getenv("SYSTEM_EMAIL_NAME", "Faculty of Computing")
+    
+    # Brevo Email Configuration
+    brevo_api_key: str = Field(default="", env="BREVO_API_KEY") # type: ignore
+    brevo_sender_email: str = Field(default="edwinidopise@gmail.com", env="BREVO_SENDER_EMAIL") # type: ignore
+    brevo_sender_name: str = Field(default="Faculty of Computing", env="BREVO_SENDER_NAME") # type: ignore
     
     def get_database_url(self) -> str: # type: ignore
         """Get DATABASE_URL with priority: env var > built from components > SQLite fallback"""
