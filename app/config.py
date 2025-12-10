@@ -1,4 +1,5 @@
-from pydantic_settings import BaseSettings, Field # type: ignore
+from pydantic import Field
+from pydantic_settings import BaseSettings # type: ignore
 from dotenv import load_dotenv
 import os
 
