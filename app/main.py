@@ -24,6 +24,7 @@ from sqlmodel import create_engine
 from app.services.cloudinary_storage import cloudinary_storage  # ← NEW
 from app.services.email_service import email_service  # Email notification service for normal user mails
 from app.services.admin_email_service import admin_email_service  # Email notification service for admin mails
+from app.services.brevo_email_service import brevo_email_service  # ← NEW
 from sqlalchemy import event  # ← ADD THIS IMPORT
 from sqlalchemy.pool import QueuePool  # ← ADD THIS IMPORT
 from fastapi import FastAPI
@@ -36,7 +37,7 @@ logging.basicConfig(level=logging.DEBUG)
 # Initialize engine globally with better connection handling
 db_url = settings.get_database_url()
 
-# ✅ IMPROVED ENGINE CONFIGURATION FOR RENDER
+# IMPROVED ENGINE CONFIGURATION FOR RENDER
 if "postgresql" in db_url or "postgres" in db_url:
     # For PostgreSQL on Render (production)
     engine = create_engine(
@@ -151,7 +152,7 @@ async def register(
     photo: UploadFile = File(...),
     proof_of_admission: UploadFile = File(...),
 ):
-    """Register student with photo and proof of admission to Cloudinary"""
+    """Register student"""
     errors = []
     
     # NORMALIZE: Convert reg_number to uppercase
@@ -283,7 +284,7 @@ async def register(
     try:
         print(f"📧 Sending registration email to {email}...")
         # CHANGE: Use send_welcome_email instead of send_registration_email
-        email_sent = await email_service.send_welcome_email(email, name, passcode)
+        email_sent = await brevo_email_service.send_welcome_email(email, name, passcode)
         if email_sent:
             print(f"✅ Registration email sent to {email}")
         else:
@@ -717,7 +718,7 @@ async def approve_student(request: Request, student_id: int, current_admin: Admi
 
         # SEND APPROVAL EMAIL
         print(f"📧 Sending approval email to {student.email}...")
-        email_sent = await email_service.send_approval_email(student.email, student.name)
+        email_sent = await brevo_email_service.send_approval_email(student.email, student.name)
         
         if email_sent:
             print(f"✅ Approval email sent to {student.email}")
@@ -738,7 +739,7 @@ async def reject_student(request: Request, student_id: int, current_admin: Admin
             raise HTTPException(status_code=404, detail="Student not found")
 
         # Permission check - only super_admin can reject, or admin from same department
-        if current_admin.role == "admin" and student.department != current_admin.department:
+        if current_admin.role == "admin" and student.department != current_admin.department: # type: ignore
             raise HTTPException(status_code=403, detail="Not authorized to reject this student")
 
         student.status = "rejected"
@@ -748,10 +749,17 @@ async def reject_student(request: Request, student_id: int, current_admin: Admin
             action="reject",
             target_type="student",  # Add this
             target_id=student.id,  # Change from target_student_id # type: ignore
-            details=f"Rejected student: {student.name} ({student.reg_number})"  # ✅ Add details
+            details=f"Rejected student: {student.name} ({student.reg_number})"  # Add details
         )
         session.add(audit)
         session.commit()
+
+    # Send rejection email
+    email_sent = await brevo_email_service.send_rejection_email(student.email, student.name, reason) # type: ignore
+    if email_sent:
+        print(f"Rejection email sent to {student.email}")
+    else:
+        print(f"Failed to send rejection email to {student.email}")
 
     return RedirectResponse(url="/admin/requests", status_code=303)
 
@@ -866,11 +874,11 @@ async def admin_regenerate_user_passcode( # pyright: ignore[reportUnknownParamet
         
         # Send email with new passcode
         print(f"📧 Sending new passcode email to {user.email}...")
-        email_sent = await email_service.send_passcode_regeneration_email(
+        email_sent = await brevo_email_service.send_passcode_regeneration_email(
             user.email,
             user.name,
             new_passcode
-        )
+        )  
         
         if email_sent:
             print(f"✅ Passcode regeneration email sent to {user.email}")
